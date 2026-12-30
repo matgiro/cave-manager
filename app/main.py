@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import datetime as dt
+import functools
 import json
 import logging
 import os
@@ -20,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.background import BackgroundTask
 
-from . import regles
+from . import detourage, regles
 from .maj import ErreurMaj, MiseAJour
 from .stockage import NOM_PHOTO, Erreur, Stockage, fichier_photo
 
@@ -65,13 +66,25 @@ class Mouvement(BaseModel):
     note: str = Field("", max_length=1000)
 
 
-def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=None) -> FastAPI:
+def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=None, outil=None) -> FastAPI:
     tz = ZoneInfo(os.environ.get("TZ") or "Europe/Paris")
     maintenant = maintenant or (lambda: dt.datetime.now(tz).replace(tzinfo=None))
     donnees = Path(donnees or os.environ.get("CAVE_DATA", "data"))
     stock = Stockage(donnees, maintenant)
     maj = MiseAJour(racine or os.environ.get("CAVE_RACINE", "/cave"), donnees)
-    fin = threading.Event()
+    outil = outil or functools.partial(detourage.dans_un_autre_processus, donnees / "modeles" / "silueta.onnx")
+    fin, photo_recue = threading.Event(), threading.Event()
+
+    def atelier():
+        """Détoure les photos une par une, en arrière-plan ; reprend au démarrage celles qui restaient."""
+        while not fin.is_set():
+            photo_recue.clear()
+            try:
+                if stock.detoure_suivante(outil):
+                    continue
+            except Exception:
+                log.exception("Détourage")
+            photo_recue.wait(600)
 
     def veille():
         """Toutes les demi-heures : sauvegarde du jour et, la nuit, mise à jour."""
@@ -90,8 +103,10 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
     @asynccontextmanager
     async def vie(_):
         threading.Thread(target=veille, daemon=True).start()
+        threading.Thread(target=atelier, daemon=True).start()
         yield
         fin.set()
+        photo_recue.set()
 
     api = FastAPI(title="Cave", lifespan=vie, docs_url=None, redoc_url=None, openapi_url=None)
 
@@ -120,9 +135,10 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
         champ = " ".join(str(x) for x in e["loc"][1:])
         return JSONResponse({"erreur": f"Valeur refusée ({champ or 'période'}) : {e['msg'].removeprefix('Value error, ')}"}, 422)
 
-    def public(v: dict) -> dict:
+    def public(v: dict, infos: dict | None = None) -> dict:
         jour = maintenant().date()
-        return {**v, "urgence": regles.urgence(v, jour), "boire": regles.texte(v, jour)}
+        infos = stock.infos_photos() if infos is None else infos
+        return {**v, "infos": {p: infos[p] for p in v["photos"] if p in infos}, "urgence": regles.urgence(v, jour), "boire": regles.texte(v, jour)}
 
     @api.get("/sante")
     def sante():
@@ -130,8 +146,8 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
 
     @api.get("/api/cave")
     def cave():
-        jour = maintenant().date()
-        return {"jour": jour.isoformat(), "urgences": regles.libelles(jour), "vins": [public(v) for v in stock.vins()]}
+        jour, infos = maintenant().date(), stock.infos_photos()
+        return {"jour": jour.isoformat(), "urgences": regles.libelles(jour), "vins": [public(v, infos) for v in stock.vins()]}
 
     @api.post("/api/vins")
     def ajoute(vin: Vin):
@@ -164,13 +180,28 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
 
     @api.get("/api/historique")
     def historique():
-        return [{**m, "photos": json.loads(m["photos"])} for m in stock.historique()]
+        infos = stock.infos_photos()
+        return [{**m, "photos": (p := json.loads(m["photos"])), "infos": {n: infos[n] for n in p if n in infos}}
+                for m in stock.historique()]
 
     @api.post("/api/vins/{vid}/photos")
     def ajoute_photo(vid: str, photo: UploadFile):
         if (photo.size or 0) > MAX_PHOTO:
             raise Erreur("Photo trop lourde.", 413)
-        return public(stock.ajoute_photo(vid, photo.file.read()))
+        vin = stock.ajoute_photo(vid, photo.file.read())
+        photo_recue.set()
+        return public(vin)
+
+    @api.post("/api/photos/{nom}/detoure")
+    def detoure(nom: str):
+        stock.demande_detourage(nom)
+        photo_recue.set()
+        return {"ok": True}
+
+    @api.post("/api/photos/{nom}/original")
+    def original(nom: str):
+        stock.remet_original(nom)
+        return {"ok": True}
 
     @api.put("/api/vins/{vid}/photos")
     def change_photos(vid: str, photos: list[str] = Body(embed=True)):

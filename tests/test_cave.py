@@ -3,17 +3,21 @@ import io
 import json
 import shutil
 import subprocess
+import time
 import zipfile
 from pathlib import Path
 
+import numpy as np
 import pytest
 import yaml
 from fastapi.testclient import TestClient
 from PIL import Image
 
 from app import regles
+from app.detourage import Echec, contour
 from app.main import cree
 from app.maj import ErreurMaj, MiseAJour
+from app.stockage import Stockage
 
 RACINE = Path(__file__).parent.parent
 JOUR = dt.datetime(2026, 12, 30, 20, 0)
@@ -22,10 +26,42 @@ VIN = {"nom": "Domaine Test", "appellation": "Brouilly", "type": "rouge", "mille
        "quantite": 3, "fin": 2029, "lieu": LIEU}
 
 
+def rate(entree, sortie):
+    raise Echec("Pas net.")
+
+
+def reussit(entree, sortie):
+    Image.new("RGBA", (900, 1200), (0, 0, 0, 0)).save(sortie, "WEBP")
+
+
 @pytest.fixture
 def client(tmp_path):
-    with TestClient(cree(tmp_path / "data", tmp_path / "racine", lambda: JOUR), headers={"X-Cave": "1"}) as c:
+    with TestClient(cree(tmp_path / "data", tmp_path / "racine", lambda: JOUR, rate), headers={"X-Cave": "1"}) as c:
         yield c
+
+
+@pytest.fixture
+def atelier(tmp_path):
+    with TestClient(cree(tmp_path / "data", tmp_path / "racine", lambda: JOUR, reussit), headers={"X-Cave": "1"}) as c:
+        yield c
+
+
+def cave(client):
+    """Les vins, sans l'état des photos, qui change en arrière-plan."""
+    return [{k: v for k, v in x.items() if k != "infos"} for x in client.get("/api/cave").json()["vins"]]
+
+
+def attend(client, etat):
+    for _ in range(200):
+        infos = client.get("/api/cave").json()["vins"][0]["infos"]
+        if all(i["etat"] == etat for i in infos.values()):
+            return infos
+        time.sleep(0.02)
+    raise AssertionError(infos)
+
+
+def coin(client, nom, dossier="photos"):
+    return Image.open(io.BytesIO(client.get(f"/{dossier}/{nom}").content)).convert("RGBA").getpixel((5, 5))
 
 
 def jpeg(taille=(3000, 2000), couleur="red", exif=None):
@@ -128,6 +164,81 @@ def test_photos_ordre_et_retrait(client):
     assert envoie(client, vid, b"pas une image").status_code == 400
 
 
+# ---------- détourage ----------
+
+def test_detourage_et_retour_a_l_original(atelier, tmp_path):
+    vid = atelier.post("/api/vins", json=VIN).json()["id"]
+    v = envoie(atelier, vid, jpeg()).json()
+    nom = v["photos"][0]
+    infos = attend(atelier, "fait")
+    assert infos[nom]["v"] >= v["infos"][nom]["v"]
+    assert coin(atelier, nom)[3] == coin(atelier, nom, "mini")[3] == 0
+    assert f"originaux/{nom}.webp" in zipfile.ZipFile(io.BytesIO(atelier.get("/api/export").content)).namelist()
+    assert atelier.post(f"/api/photos/{nom}/original").status_code == 200
+    assert attend(atelier, "original") and coin(atelier, nom)[0] > 200 and coin(atelier, nom)[3] == 255
+    atelier.post(f"/api/photos/{nom}/detoure")
+    assert attend(atelier, "fait") and coin(atelier, nom)[3] == 0
+    atelier.put(f"/api/vins/{vid}/photos", json={"photos": []})
+    assert not list((tmp_path / "data/originaux").iterdir())
+    assert atelier.post(f"/api/photos/{nom}/detoure").status_code == 404
+
+
+def test_detourage_rate_garde_la_photo(client):
+    vid = client.post("/api/vins", json=VIN).json()["id"]
+    nom = envoie(client, vid, jpeg()).json()["photos"][0]
+    assert attend(client, "echec")[nom]["erreur"] == "Pas net." and coin(client, nom)[3] == 255
+
+
+def test_photo_enlevee_pendant_le_detourage(tmp_path):
+    s = Stockage(tmp_path)
+    vid = s.ajoute({**dict.fromkeys(("appellation", "style", "note_millesime", "detail"), ""), "debut": None,
+                    "premier": False, **VIN})["id"]
+    s.ajoute_photo(vid, jpeg())
+
+    def pendant(entree, sortie):
+        s.change_photos(vid, [])
+        reussit(entree, sortie)
+
+    assert s.detoure_suivante(pendant) and not s.detoure_suivante(pendant)
+    assert not list(s.photos.iterdir()) and not list(s.mini.iterdir()) and not list(s.originaux.iterdir())
+
+
+def test_export_garde_les_originaux(atelier, tmp_path):
+    vid = atelier.post("/api/vins", json=VIN).json()["id"]
+    nom = envoie(atelier, vid, jpeg()).json()["photos"][0]
+    attend(atelier, "fait")
+    export = atelier.get("/api/export").content
+    with TestClient(cree(tmp_path / "autre", tmp_path, lambda: JOUR, rate), headers={"X-Cave": "1"}) as c2:
+        c2.post("/api/import", files={"fichier": ("cave.zip", export)})
+        attend(c2, "fait")
+        c2.post(f"/api/photos/{nom}/original")
+        assert coin(c2, nom)[3] == 255
+
+
+def _masque(*rectangles):
+    m = np.zeros((320, 320), np.float32)
+    for h, b, g, d in rectangles:
+        m[h:b, g:d] = 1
+    return m
+
+
+def test_contour():
+    # Bouteille (goulot et corps), reflet au milieu et tache à côté : une seule forme pleine
+    m = _masque((0, 60, 140, 180), (60, 310, 110, 210), (100, 130, 10, 40))
+    for y in range(60, 100):  # épaules
+        m[y, :110 + (100 - y) * 3 // 4] = m[y, 210 - (100 - y) * 3 // 4:] = 0
+    m[150:200, 150:170] = 0
+    x = [p[0] * 320 for p in contour(m)]
+    assert 109 <= min(x) and max(x) <= 212
+
+
+@pytest.mark.parametrize("masque", [_masque(), _masque((100, 200, 80, 240)),
+                                    _masque((0, 150, 60, 100), (150, 310, 60, 240))])
+def test_contour_refuse(masque):
+    with pytest.raises(Echec):
+        contour(masque)
+
+
 # ---------- export et import ----------
 
 def test_export_import(client, tmp_path):
@@ -135,10 +246,10 @@ def test_export_import(client, tmp_path):
     envoie(client, vid, jpeg())
     client.post(f"/api/vins/{vid}/mouvements", json={"delta": -1, "note": "Noël"})
     export = client.get("/api/export").content
-    with TestClient(cree(tmp_path / "autre", tmp_path, lambda: JOUR), headers={"X-Cave": "1"}) as c2:
+    with TestClient(cree(tmp_path / "autre", tmp_path, lambda: JOUR, rate), headers={"X-Cave": "1"}) as c2:
         c2.post("/api/vins", json={**VIN, "nom": "À remplacer"})
         assert c2.post("/api/import", files={"fichier": ("cave.zip", export)}).json() == {"vins": 1}
-        assert c2.get("/api/cave").json() == client.get("/api/cave").json()
+        assert cave(c2) == cave(client)
         assert [m["note"] for m in c2.get("/api/historique").json()] == ["Noël", ""]
         photo = c2.get("/api/cave").json()["vins"][0]["photos"][0]
         assert c2.get(f"/photos/{photo}").status_code == 200
@@ -160,10 +271,10 @@ def fabrique(vins, **fichiers):
 def test_import_refuse_sans_rien_perdre(client, mauvais):
     vid = client.post("/api/vins", json=VIN).json()["id"]
     envoie(client, vid, jpeg())
-    avant = client.get("/api/cave").json()
+    avant = cave(client)
     assert client.post("/api/import", files={"fichier": ("x.zip", mauvais)}).status_code == 400
-    assert client.get("/api/cave").json() == avant
-    assert client.get(f"/photos/{avant['vins'][0]['photos'][0]}").status_code == 200
+    assert cave(client) == avant
+    assert client.get(f"/photos/{avant[0]['photos'][0]}").status_code == 200
 
 
 def test_photos_seules_gardent_l_inventaire(client):
@@ -172,14 +283,15 @@ def test_photos_seules_gardent_l_inventaire(client):
     etag = client.get(f"/photos/{nom}").headers["etag"]
     assert client.get(f"/photos/{nom}", headers={"If-None-Match": etag}).status_code == 304
     client.post(f"/api/vins/{vid}/mouvements", json={"delta": -1})
-    avant = client.get("/api/cave").json()
+    attend(client, "echec")
+    avant = cave(client)
     img, f = io.BytesIO(), io.BytesIO()
     Image.new("RGBA", (900, 1200), (0, 0, 0, 0)).save(img, "WEBP")
     with zipfile.ZipFile(f, "w") as z:
         z.writestr(f"photos/{nom}.webp", img.getvalue())
         z.writestr("photos/inconnue.webp", b"ignoree")
     r = client.post("/api/import", files={"fichier": ("p.zip", f.getvalue())})
-    assert r.json() == {"photos": 1} and client.get("/api/cave").json() == avant
+    assert r.json() == {"photos": 1} and cave(client) == avant
     rep = client.get(f"/photos/{nom}", headers={"If-None-Match": etag})
     assert rep.status_code == 200 and Image.open(io.BytesIO(rep.content)).getpixel((5, 5))[3] == 0
 

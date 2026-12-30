@@ -3,3 +3,5 @@ uvicorn==0.32.*
 python-multipart==0.0.*
 pillow==12.*
 tzdata
+numpy==2.*
+onnxruntime==1.*
