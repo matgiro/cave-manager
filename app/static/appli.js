@@ -226,7 +226,8 @@ function reglages(){const natif=window.CaveNative
  $('r-import').onclick=ev=>essaie(async()=>{const b=ev.target,nom=b.textContent;b.disabled=true;b.textContent='Import en cours…'
   const d=new FormData;d.append('fichier',$('r-fichier').files[0])
   try{const r=await api('import','POST',d);$('panneau').close();e={...defaut};$('q').value='';await charge();toast(r.photos?r.photos+' photos remplacées':r.vins+' vins importés')
-   if(r.photos)setTimeout(()=>location.reload(),1500) // même adresse d'image : il faut recharger la page pour voir les nouvelles}
+   if(r.photos)setTimeout(()=>location.reload(),1500) // même adresse d'image : il faut recharger la page pour voir les nouvelles
+  }
   finally{b.textContent=nom;b.disabled=false}})
  const maj=m=>{$('r-maj').textContent=!m.possible?'Disponible seulement sur le CasaOS.':m.refusee?'La dernière version n’a pas démarré : la précédente a été remise.':m.nouvelle?'Nouvelle version : '+m.titre:`Version ${m.version||'inconnue'}${m.verifie?', à jour':''}.`
   $('r-auto').checked=m.auto;$('r-auto').disabled=$('r-verifie').disabled=!m.possible;$('r-installe').hidden=!m.nouvelle}

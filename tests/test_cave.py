@@ -1,6 +1,7 @@
 import datetime as dt
 import io
 import json
+import shutil
 import subprocess
 import zipfile
 from pathlib import Path
@@ -258,3 +259,10 @@ def test_compose_et_appellations():
 def test_page(client):
     assert "Ma cave" in client.get("/").text and client.get("/appli.js").status_code == 200
     assert client.get("/sante").json() == {"ok": True}
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="Node.js absent")
+def test_page_sans_erreur_de_syntaxe():
+    code = (RACINE / "app/static/appli.js").read_text()
+    r = subprocess.run(["node", "--input-type=module", "--check", "-"], input=code, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr

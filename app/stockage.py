@@ -32,6 +32,7 @@ CHAMPS = ("nom", "appellation", "type", "style", "millesime", "note_millesime", 
           "debut", "fin", "premier", "detail", "lieu", "photos")
 FORMATS = (".webp", ".jpg")  # .jpg : photos enregistrées par la première version
 NOM_PHOTO = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
+FORMAT = 2  # 2 : photos en .webp, que la première version (1) importerait sans les voir
 MAX_IMPORT = 2 * 1024**3  # taille décompressée
 
 
@@ -244,7 +245,7 @@ class Stockage:
             vins = self.vins()
             mouvements = [dict(r) for r in bd.execute("SELECT vin,delta,quand,note FROM mouvements ORDER BY id")]
             with zipfile.ZipFile(cible, "w", zipfile.ZIP_STORED) as z:
-                z.writestr("cave.json", json.dumps({"format": 1, "vins": vins, "mouvements": mouvements},
+                z.writestr("cave.json", json.dumps({"format": FORMAT, "vins": vins, "mouvements": mouvements},
                                                    ensure_ascii=False, indent=1))
                 for v in vins:
                     for p in v["photos"]:
@@ -286,7 +287,7 @@ class Stockage:
             if "cave.json" not in infos and images:
                 return {"photos": self._change_images(z, images)}
             donnees = json.loads(z.read("cave.json"))
-            if donnees.get("format") != 1:
+            if donnees.get("format") not in (1, FORMAT):
                 raise Erreur("Ce fichier vient d'une version plus récente de l'appli.")
             vins = {}
             for brut in donnees["vins"]:
