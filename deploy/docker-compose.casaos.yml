@@ -1,0 +1,39 @@
+# Cave : à coller dans CasaOS > App Store > + > Installer une appli personnalisée > Importer.
+# Rien d'autre à préparer : au premier démarrage, le conteneur télécharge l'appli depuis GitHub
+# (une à deux minutes). L'inventaire et les photos restent dans /DATA/AppData/cave-manager/data.
+name: cave-manager
+services:
+  cave:
+    image: python:3.12-slim
+    container_name: cave-manager
+    restart: unless-stopped
+    ports:
+      - "8095:8000"
+    environment:
+      TZ: Europe/Paris
+      CAVE_RACINE: /cave
+      CAVE_DATA: /cave/data
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - type: bind
+        source: /DATA/AppData/cave-manager
+        target: /cave
+    # Une seule ligne, car CasaOS gère mal les commandes sur plusieurs lignes
+    command: ["python", "-c", 'import os,io,json,shutil,zipfile,glob,urllib.request as u;R="/cave";D="matgiro/cave-manager";s=R+"/app/deploy/start.sh";g=lambda a:u.urlopen(u.Request(a,headers={"User-Agent":"cave-manager"}),timeout=60).read();n=not os.path.exists(s);n and print("Premier demarrage : telechargement de la cave");v=n and json.loads(g("https://api.github.com/repos/"+D+"/commits/main"))["sha"];n and shutil.rmtree(R+"/maj",True);n and zipfile.ZipFile(io.BytesIO(g("https://codeload.github.com/"+D+"/zip/"+v))).extractall(R+"/maj");n and open(glob.glob(R+"/maj/*/")[0]+"VERSION","w").write(v);n and shutil.rmtree(R+"/app",True);n and shutil.move(glob.glob(R+"/maj/*/")[0].rstrip("/"),R+"/app");os.execvp("sh",["sh",s])']
+
+x-casaos:
+  architectures:
+    - amd64
+    - arm64
+  main: cave
+  port_map: "8095"
+  scheme: http
+  index: /
+  icon: https://raw.githubusercontent.com/matgiro/cave-manager/main/app/static/icone-192.png
+  title:
+    fr_FR: Cave
+    en_US: Cave
+  category: Utilities
+  description:
+    fr_FR: Inventaire de la cave à vin, avec carte, photos et vins à boire en priorité.
+    en_US: Wine cellar inventory.

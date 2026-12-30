@@ -1,0 +1,57 @@
+# Construit l'appli Android. Depuis main, la publie dans la release « apk » :
+# https://github.com/matgiro/cave-manager/releases/download/apk/Cave.apk
+name: APK Android
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  pull_request:
+    paths: ["android/**", ".github/workflows/apk.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - name: Construire l'APK
+        working-directory: android
+        run: sh ./gradlew --no-daemon assembleRelease
+      - name: Préparer les fichiers
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Cave.apk
+          printf '{"versionCode": %s, "notes": "%s"}\n' "${{ github.run_number }}" \
+            "$(git log -1 --format=%s | head -c 200 | tr -d '"\\')" > version.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Cave-apk
+          path: |
+            Cave.apk
+            version.json
+
+  publier:
+    if: github.ref == 'refs/heads/main'
+    needs: construire
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Cave-apk
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release delete apk --yes --cleanup-tag || true
+          gh release create apk Cave.apk version.json --target "${{ github.sha }}" \
+            --title "Cave Android (build ${{ github.run_number }})" \
+            --notes "Sur le téléphone : télécharge Cave.apk, ouvre-le et installe-le."

@@ -1,0 +1,28 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  serveur:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt pytest httpx pyyaml
+      - run: python -m pytest -q
+      # Démarrage comme dans CasaOS : image python:3.12-slim et deploy/start.sh
+      - name: Démarrer dans Docker
+        run: |
+          mkdir -p /tmp/cave && cp -r . /tmp/cave/app
+          docker run -d --name cave -p 8095:8000 -e CAVE_RACINE=/cave -e CAVE_DATA=/cave/data -e TZ=Europe/Paris \
+            -v /tmp/cave:/cave python:3.12-slim sh /cave/app/deploy/start.sh
+          for i in $(seq 60); do curl -sf http://localhost:8095/sante && exit 0; sleep 2; done
+          docker logs cave; exit 1

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Verre de vin, dans la zone sûre des icônes adaptatives (même dessin que l'icône web) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FDECE5" android:pathData="M38,30h32c2,18 -3,30 -14,32v14h9v5H43v-5h9V62C41,60 36,48 38,30z" />
+    <path android:fillColor="#C2274F" android:pathData="M40.5,42h27c-1,10 -5,15 -13.5,15S41.5,52 40.5,42z" />
+</vector>
