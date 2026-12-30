@@ -1,0 +1,295 @@
+"""Inventaire (SQLite) et photos, dans le dossier de données du serveur."""
+
+from __future__ import annotations
+
+import datetime as dt
+import io
+import json
+import re
+import shutil
+import sqlite3
+import threading
+import unicodedata
+import uuid
+import zipfile
+from contextlib import closing
+from pathlib import Path
+
+from PIL import Image, ImageOps
+
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS vins (
+  id TEXT PRIMARY KEY, nom TEXT NOT NULL, appellation TEXT NOT NULL DEFAULT '', type TEXT NOT NULL,
+  style TEXT NOT NULL DEFAULT '', millesime INTEGER, note_millesime TEXT NOT NULL DEFAULT '',
+  quantite INTEGER NOT NULL DEFAULT 0 CHECK (quantite >= 0), debut INTEGER, fin INTEGER,
+  premier INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL DEFAULT '', lieu TEXT NOT NULL,
+  photos TEXT NOT NULL DEFAULT '[]');
+CREATE TABLE IF NOT EXISTS mouvements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, vin TEXT NOT NULL REFERENCES vins(id) ON DELETE CASCADE,
+  delta INTEGER NOT NULL, quand TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
+"""
+CHAMPS = ("nom", "appellation", "type", "style", "millesime", "note_millesime", "quantite",
+          "debut", "fin", "premier", "detail", "lieu", "photos")
+NOM_PHOTO = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
+MAX_IMPORT = 2 * 1024**3  # taille décompressée
+
+
+class Erreur(Exception):
+    def __init__(self, message: str, code: int = 400):
+        super().__init__(message)
+        self.code = code
+
+
+def slug(texte: str) -> str:
+    t = unicodedata.normalize("NFD", texte.lower()).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60].strip("-") or "vin"
+
+
+class Stockage:
+    def __init__(self, dossier: Path, maintenant=dt.datetime.now):
+        self.dossier = Path(dossier)
+        self.photos = self.dossier / "photos"
+        self.mini = self.dossier / "mini"
+        self.sauvegardes = self.dossier / "sauvegardes"
+        for d in (self.photos, self.mini, self.sauvegardes):
+            d.mkdir(parents=True, exist_ok=True)
+        self.base = self.dossier / "cave.db"
+        self.maintenant = maintenant
+        self.verrou = threading.RLock()
+        with self._bd() as bd:
+            bd.executescript(SCHEMA)
+
+    def _bd(self):
+        """Connexion fermée à la sortie ; tout est validé ensemble, ou rien."""
+        stock = self
+
+        class Session:
+            def __enter__(self):
+                stock.verrou.acquire()
+                try:
+                    self.bd = sqlite3.connect(stock.base)
+                    self.bd.row_factory = sqlite3.Row
+                    self.bd.execute("PRAGMA foreign_keys=ON")
+                except BaseException:
+                    stock.verrou.release()
+                    raise
+                return self.bd
+
+            def __exit__(self, typ, *_):
+                try:
+                    self.bd.rollback() if typ else self.bd.commit()
+                finally:
+                    self.bd.close()
+                    stock.verrou.release()
+
+        return Session()
+
+    # ---------- lecture ----------
+
+    @staticmethod
+    def _vin(ligne) -> dict:
+        v = dict(ligne)
+        v["lieu"], v["photos"], v["premier"] = json.loads(v["lieu"]), json.loads(v["photos"]), bool(v["premier"])
+        return v
+
+    def vins(self) -> list[dict]:
+        with self._bd() as bd:
+            return [self._vin(r) for r in bd.execute("SELECT * FROM vins ORDER BY nom, millesime")]
+
+    def vin(self, vid: str) -> dict:
+        with self._bd() as bd:
+            r = bd.execute("SELECT * FROM vins WHERE id=?", (vid,)).fetchone()
+        if not r:
+            raise Erreur("Ce vin n'existe plus.", 404)
+        return self._vin(r)
+
+    def historique(self, limite: int = 300) -> list[dict]:
+        with self._bd() as bd:
+            return [dict(r) for r in bd.execute(
+                "SELECT m.id, m.vin, m.delta, m.quand, m.note, v.nom, v.appellation, v.millesime, v.photos "
+                "FROM mouvements m JOIN vins v ON v.id=m.vin ORDER BY m.id DESC LIMIT ?", (limite,))]
+
+    # ---------- écriture ----------
+
+    @staticmethod
+    def _valeurs(vin: dict) -> list:
+        return [json.dumps(vin[c], ensure_ascii=False) if c in ("lieu", "photos")
+                else int(vin[c]) if c == "premier" else vin[c] for c in CHAMPS]
+
+    def _insere(self, bd, vid: str, vin: dict) -> None:
+        bd.execute(f"INSERT INTO vins (id,{','.join(CHAMPS)}) VALUES (?{',?' * len(CHAMPS)})",
+                   [vid, *self._valeurs(vin)])
+
+    def _mouvement(self, bd, vid: str, delta: int, note: str = "") -> int:
+        return bd.execute("INSERT INTO mouvements (vin,delta,quand,note) VALUES (?,?,?,?)",
+                          (vid, delta, self.maintenant().isoformat(timespec="seconds"), note)).lastrowid
+
+    def ajoute(self, vin: dict) -> dict:
+        base = slug(f"{vin['nom']} {vin.get('millesime') or ''}")
+        with self._bd() as bd:
+            pris = {r[0] for r in bd.execute("SELECT id FROM vins")}
+            vid, n = base, 2
+            while vid in pris:
+                vid, n = f"{base}-{n}", n + 1
+            self._insere(bd, vid, {**vin, "photos": []})
+            if vin["quantite"]:
+                self._mouvement(bd, vid, vin["quantite"])
+        return self.vin(vid)
+
+    def modifie(self, vid: str, vin: dict) -> dict:
+        """Tout sauf les photos. Une quantité corrigée est notée dans l'historique."""
+        champs = [c for c in CHAMPS if c != "photos"]
+        with self._bd() as bd:
+            avant = self.vin(vid)
+            complet = {**vin, "photos": avant["photos"]}
+            valeurs = dict(zip(CHAMPS, self._valeurs(complet)))
+            bd.execute(f"UPDATE vins SET {','.join(c + '=?' for c in champs)} WHERE id=?",
+                       [*(valeurs[c] for c in champs), vid])
+            if vin["quantite"] != avant["quantite"]:
+                self._mouvement(bd, vid, vin["quantite"] - avant["quantite"], "Quantité corrigée")
+        return self.vin(vid)
+
+    def bouge(self, vid: str, delta: int, note: str = "") -> int:
+        with self._bd() as bd:
+            if self.vin(vid)["quantite"] + delta < 0:
+                raise Erreur("Il n'en reste pas assez.", 409)
+            bd.execute("UPDATE vins SET quantite=quantite+? WHERE id=?", (delta, vid))
+            return self._mouvement(bd, vid, delta, note)
+
+    def annote(self, mid: int, note: str) -> None:
+        with self._bd() as bd:
+            if not bd.execute("UPDATE mouvements SET note=? WHERE id=?", (note, mid)).rowcount:
+                raise Erreur("Ce mouvement n'existe plus.", 404)
+
+    def annule(self, mid: int) -> None:
+        with self._bd() as bd:
+            m = bd.execute("SELECT vin, delta FROM mouvements WHERE id=?", (mid,)).fetchone()
+            if not m:
+                raise Erreur("Ce mouvement est déjà annulé.", 404)
+            if self.vin(m["vin"])["quantite"] - m["delta"] < 0:
+                raise Erreur("Impossible : ces bouteilles ont déjà été sorties.", 409)
+            bd.execute("UPDATE vins SET quantite=quantite-? WHERE id=?", (m["delta"], m["vin"]))
+            bd.execute("DELETE FROM mouvements WHERE id=?", (mid,))
+
+    def supprime(self, vid: str) -> None:
+        photos = self.vin(vid)["photos"]
+        with self._bd() as bd:
+            bd.execute("DELETE FROM vins WHERE id=?", (vid,))
+        self._efface(photos)
+
+    # ---------- photos ----------
+
+    def _efface(self, noms) -> None:
+        for n in noms:
+            (self.photos / f"{n}.jpg").unlink(missing_ok=True)
+            (self.mini / f"{n}.jpg").unlink(missing_ok=True)
+
+    @staticmethod
+    def _ecrit_photo(contenu: bytes, photos: Path, mini: Path, nom: str) -> None:
+        """Redressée, réduite et sans métadonnées (la position GPS disparaît)."""
+        try:
+            with Image.open(io.BytesIO(contenu)) as brute:
+                img = ImageOps.exif_transpose(brute).convert("RGB")
+        except Exception as exc:  # Pillow lève des erreurs très diverses sur une image abîmée
+            raise Erreur("Cette photo n'est pas lisible.") from exc
+        img.thumbnail((1600, 1600))
+        ImageOps.fit(img, (420, 560)).save(mini / f"{nom}.jpg", quality=80)
+        img.save(photos / f"{nom}.jpg", quality=85)
+
+    def ajoute_photo(self, vid: str, contenu: bytes) -> dict:
+        self.vin(vid)
+        nom = f"{vid[:60]}-{uuid.uuid4().hex[:8]}"
+        self._ecrit_photo(contenu, self.photos, self.mini, nom)
+        try:
+            with self._bd() as bd:
+                photos = self.vin(vid)["photos"] + [nom]
+                bd.execute("UPDATE vins SET photos=? WHERE id=?", (json.dumps(photos), vid))
+        except Erreur:
+            self._efface([nom])
+            raise
+        return self.vin(vid)
+
+    def change_photos(self, vid: str, photos: list[str]) -> dict:
+        """Nouvel ordre (la première sert de vignette) ; une photo absente de la liste est effacée."""
+        with self._bd() as bd:
+            avant = self.vin(vid)["photos"]
+            if len(set(photos)) != len(photos) or not set(photos) <= set(avant):
+                raise Erreur("Liste de photos inattendue.")
+            bd.execute("UPDATE vins SET photos=? WHERE id=?", (json.dumps(photos), vid))
+        self._efface(set(avant) - set(photos))
+        return self.vin(vid)
+
+    # ---------- sauvegarde, export, import ----------
+
+    def sauvegarde(self, nom: str | None = None, garde: int = 14) -> Path:
+        """Copie de l'inventaire (sans les photos), une par jour, les 14 dernières."""
+        cible = self.sauvegardes / f"cave-{nom or self.maintenant().date().isoformat()}.db"
+        with self._bd() as bd, closing(sqlite3.connect(cible)) as copie:
+            bd.backup(copie)
+        if not nom:
+            for vieux in sorted(self.sauvegardes.glob("cave-2???-??-??.db"))[:-garde]:
+                vieux.unlink()
+        return cible
+
+    def exporte(self, cible: Path) -> None:
+        with self._bd() as bd:
+            vins = self.vins()
+            mouvements = [dict(r) for r in bd.execute("SELECT vin,delta,quand,note FROM mouvements ORDER BY id")]
+            with zipfile.ZipFile(cible, "w", zipfile.ZIP_STORED) as z:
+                z.writestr("cave.json", json.dumps({"format": 1, "vins": vins, "mouvements": mouvements},
+                                                   ensure_ascii=False, indent=1))
+                for v in vins:
+                    for p in v["photos"]:
+                        if (self.photos / f"{p}.jpg").is_file():
+                            z.write(self.photos / f"{p}.jpg", f"photos/{p}.jpg")
+
+    def importe(self, fichier, valide) -> int:
+        """Remplace toute la cave par le contenu d'un export. Rien ne change si le fichier est mauvais."""
+        try:
+            z = zipfile.ZipFile(fichier)
+            infos = {i.filename: i for i in z.infolist()}
+            if sum(i.file_size for i in infos.values()) > MAX_IMPORT:
+                raise Erreur("Fichier trop gros.")
+            donnees = json.loads(z.read("cave.json"))
+            if donnees.get("format") != 1:
+                raise Erreur("Ce fichier vient d'une version plus récente de l'appli.")
+            vins = {}
+            for brut in donnees["vins"]:
+                vid = brut["id"]
+                photos = [p for p in brut.get("photos", []) if f"photos/{p}.jpg" in infos]
+                if not NOM_PHOTO.fullmatch(vid) or vid in vins or not all(NOM_PHOTO.fullmatch(p) for p in photos):
+                    raise Erreur("Ce fichier n'est pas un export de la cave.")
+                vins[vid] = {**valide(brut), "photos": photos}
+            mouvements = [(m["vin"], int(m["delta"]), str(m["quand"]), str(m.get("note", "")))
+                          for m in donnees.get("mouvements", []) if m["vin"] in vins]
+        except Erreur:
+            raise
+        except (zipfile.BadZipFile, KeyError, ValueError, TypeError, AttributeError) as exc:
+            raise Erreur("Ce fichier n'est pas un export de la cave.") from exc
+
+        # Les photos sont préparées à côté, puis échangées avec les anciennes en une fois
+        neuf = self.dossier / "import"
+        shutil.rmtree(neuf, ignore_errors=True)
+        try:
+            for d in ("photos", "mini"):
+                (neuf / d).mkdir(parents=True)
+            for v in vins.values():
+                for p in v["photos"]:
+                    self._ecrit_photo(z.read(f"photos/{p}.jpg"), neuf / "photos", neuf / "mini", p)
+            with self.verrou:
+                self.sauvegarde("avant-import")
+                with self._bd() as bd:
+                    bd.execute("DELETE FROM mouvements")
+                    bd.execute("DELETE FROM vins")
+                    for vid, v in vins.items():
+                        self._insere(bd, vid, v)
+                    bd.executemany("INSERT INTO mouvements (vin,delta,quand,note) VALUES (?,?,?,?)", mouvements)
+                    ancien = self.dossier / "photos-avant-import"
+                    shutil.rmtree(ancien, ignore_errors=True)
+                    self.photos.rename(ancien)
+                    (neuf / "photos").rename(self.photos)
+                    shutil.rmtree(self.mini, ignore_errors=True)
+                    (neuf / "mini").rename(self.mini)
+        finally:
+            shutil.rmtree(neuf, ignore_errors=True)
+        return len(vins)

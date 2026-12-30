@@ -1,0 +1,1150 @@
+{
+"appellations": {
+"Alsace": [
+"Alsace",
+7.35,
+48.2
+],
+"Crémant d'Alsace": [
+"Alsace",
+7.35,
+48.2
+],
+"Beaujolais": [
+"Beaujolais",
+4.6,
+45.95
+],
+"Beaujolais-Villages": [
+"Beaujolais",
+4.63,
+46.12
+],
+"Brouilly": [
+"Beaujolais",
+4.65,
+46.11
+],
+"Chénas": [
+"Beaujolais",
+4.72,
+46.21
+],
+"Chiroubles": [
+"Beaujolais",
+4.65,
+46.18
+],
+"Côte de Brouilly": [
+"Beaujolais",
+4.66,
+46.12
+],
+"Fleurie": [
+"Beaujolais",
+4.7,
+46.19
+],
+"Juliénas": [
+"Beaujolais",
+4.71,
+46.24
+],
+"Morgon": [
+"Beaujolais",
+4.68,
+46.16
+],
+"Moulin-à-Vent": [
+"Beaujolais",
+4.73,
+46.2
+],
+"Régnié": [
+"Beaujolais",
+4.64,
+46.14
+],
+"Saint-Amour": [
+"Beaujolais",
+4.74,
+46.25
+],
+"Bordeaux": [
+"Bordeaux",
+-0.3,
+44.8
+],
+"Bordeaux Supérieur": [
+"Bordeaux",
+-0.3,
+44.85
+],
+"Blaye Côtes de Bordeaux": [
+"Bordeaux",
+-0.62,
+45.14
+],
+"Côtes de Bourg": [
+"Bordeaux",
+-0.56,
+45.05
+],
+"Castillon Côtes de Bordeaux": [
+"Bordeaux",
+-0.03,
+44.88
+],
+"Entre-deux-Mers": [
+"Bordeaux",
+-0.25,
+44.73
+],
+"Fronsac": [
+"Bordeaux",
+-0.28,
+44.92
+],
+"Graves": [
+"Bordeaux",
+-0.45,
+44.65
+],
+"Haut-Médoc": [
+"Bordeaux",
+-0.75,
+45.15
+],
+"Lalande-de-Pomerol": [
+"Bordeaux",
+-0.2,
+44.96
+],
+"Listrac-Médoc": [
+"Bordeaux",
+-0.79,
+45.07
+],
+"Lussac-Saint-Émilion": [
+"Bordeaux",
+-0.09,
+44.95
+],
+"Margaux": [
+"Bordeaux",
+-0.67,
+45.04
+],
+"Médoc": [
+"Bordeaux",
+-0.9,
+45.35
+],
+"Montagne-Saint-Émilion": [
+"Bordeaux",
+-0.13,
+44.93
+],
+"Moulis-en-Médoc": [
+"Bordeaux",
+-0.76,
+45.06
+],
+"Pauillac": [
+"Bordeaux",
+-0.75,
+45.2
+],
+"Pessac-Léognan": [
+"Bordeaux",
+-0.6,
+44.74
+],
+"Pomerol": [
+"Bordeaux",
+-0.2,
+44.93
+],
+"Puisseguin-Saint-Émilion": [
+"Bordeaux",
+-0.07,
+44.92
+],
+"Saint-Émilion": [
+"Bordeaux",
+-0.16,
+44.89
+],
+"Saint-Émilion Grand Cru": [
+"Bordeaux",
+-0.16,
+44.89
+],
+"Saint-Estèphe": [
+"Bordeaux",
+-0.77,
+45.26
+],
+"Saint-Julien": [
+"Bordeaux",
+-0.74,
+45.16
+],
+"Sainte-Croix-du-Mont": [
+"Bordeaux",
+-0.27,
+44.59
+],
+"Barsac": [
+"Bordeaux",
+-0.32,
+44.61
+],
+"Loupiac": [
+"Bordeaux",
+-0.3,
+44.62
+],
+"Sauternes": [
+"Bordeaux",
+-0.34,
+44.53
+],
+"Aloxe-Corton": [
+"Bourgogne",
+4.86,
+47.07
+],
+"Auxey-Duresses": [
+"Bourgogne",
+4.75,
+46.99
+],
+"Beaune": [
+"Bourgogne",
+4.84,
+47.02
+],
+"Bourgogne": [
+"Bourgogne",
+4.8,
+47.0
+],
+"Bourgogne Aligoté": [
+"Bourgogne",
+4.75,
+46.92
+],
+"Bourgogne Hautes-Côtes de Beaune": [
+"Bourgogne",
+4.72,
+47.02
+],
+"Bourgogne Hautes-Côtes de Nuits": [
+"Bourgogne",
+4.88,
+47.18
+],
+"Crémant de Bourgogne": [
+"Bourgogne",
+4.75,
+46.9
+],
+"Chablis": [
+"Bourgogne",
+3.8,
+47.81
+],
+"Petit Chablis": [
+"Bourgogne",
+3.8,
+47.81
+],
+"Chambolle-Musigny": [
+"Bourgogne",
+4.95,
+47.19
+],
+"Chassagne-Montrachet": [
+"Bourgogne",
+4.73,
+46.94
+],
+"Côte de Nuits-Villages": [
+"Bourgogne",
+4.93,
+47.12
+],
+"Fixin": [
+"Bourgogne",
+4.97,
+47.24
+],
+"Gevrey-Chambertin": [
+"Bourgogne",
+4.97,
+47.23
+],
+"Givry": [
+"Bourgogne",
+4.74,
+46.78
+],
+"Irancy": [
+"Bourgogne",
+3.68,
+47.72
+],
+"Mâcon-Villages": [
+"Bourgogne",
+4.78,
+46.4
+],
+"Marsannay": [
+"Bourgogne",
+4.99,
+47.27
+],
+"Mercurey": [
+"Bourgogne",
+4.72,
+46.84
+],
+"Meursault": [
+"Bourgogne",
+4.77,
+46.98
+],
+"Montagny": [
+"Bourgogne",
+4.66,
+46.72
+],
+"Morey-Saint-Denis": [
+"Bourgogne",
+4.96,
+47.2
+],
+"Nuits-Saint-Georges": [
+"Bourgogne",
+4.95,
+47.14
+],
+"Pommard": [
+"Bourgogne",
+4.8,
+47.01
+],
+"Pouilly-Fuissé": [
+"Bourgogne",
+4.74,
+46.28
+],
+"Puligny-Montrachet": [
+"Bourgogne",
+4.75,
+46.95
+],
+"Rully": [
+"Bourgogne",
+4.74,
+46.87
+],
+"Saint-Aubin": [
+"Bourgogne",
+4.71,
+46.95
+],
+"Saint-Bris": [
+"Bourgogne",
+3.65,
+47.74
+],
+"Saint-Véran": [
+"Bourgogne",
+4.74,
+46.25
+],
+"Santenay": [
+"Bourgogne",
+4.7,
+46.91
+],
+"Savigny-lès-Beaune": [
+"Bourgogne",
+4.82,
+47.06
+],
+"Viré-Clessé": [
+"Bourgogne",
+4.84,
+46.44
+],
+"Volnay": [
+"Bourgogne",
+4.78,
+47.0
+],
+"Vosne-Romanée": [
+"Bourgogne",
+4.95,
+47.16
+],
+"Vougeot": [
+"Bourgogne",
+4.96,
+47.18
+],
+"Bugey": [
+"Bugey",
+5.6,
+45.8
+],
+"Marc du Bugey": [
+"Bugey",
+5.6,
+45.8
+],
+"Champagne": [
+"Champagne",
+4.0,
+49.05
+],
+"Coteaux Champenois": [
+"Champagne",
+4.0,
+49.05
+],
+"Rosé des Riceys": [
+"Champagne",
+4.37,
+47.99
+],
+"Ajaccio": [
+"Corse",
+8.74,
+41.95
+],
+"Corse": [
+"Corse",
+9.083,
+42.271
+],
+"Corse Calvi": [
+"Corse",
+8.83,
+42.53
+],
+"Corse Figari": [
+"Corse",
+9.13,
+41.49
+],
+"Corse Porto-Vecchio": [
+"Corse",
+9.28,
+41.6
+],
+"Corse Sartène": [
+"Corse",
+8.95,
+41.62
+],
+"IGP Île de Beauté": [
+"Corse",
+9.083,
+42.271
+],
+"Muscat du Cap Corse": [
+"Corse",
+9.4,
+42.8
+],
+"Patrimonio": [
+"Corse",
+9.36,
+42.7
+],
+"Arbois": [
+"Jura",
+5.77,
+46.9
+],
+"Château-Chalon": [
+"Jura",
+5.63,
+46.76
+],
+"Côtes du Jura": [
+"Jura",
+5.6,
+46.72
+],
+"Crémant du Jura": [
+"Jura",
+5.6,
+46.75
+],
+"L'Étoile": [
+"Jura",
+5.53,
+46.72
+],
+"Vin jaune": [
+"Jura",
+5.7,
+46.83
+],
+"Cabardès": [
+"Languedoc",
+2.35,
+43.28
+],
+"Clairette du Languedoc": [
+"Languedoc",
+3.43,
+43.58
+],
+"Corbières": [
+"Languedoc",
+2.75,
+43.1
+],
+"Faugères": [
+"Languedoc",
+3.19,
+43.56
+],
+"Fitou": [
+"Languedoc",
+2.97,
+42.9
+],
+"La Clape": [
+"Languedoc",
+3.1,
+43.17
+],
+"Languedoc": [
+"Languedoc",
+3.4,
+43.5
+],
+"Blanquette de Limoux": [
+"Languedoc",
+2.22,
+43.05
+],
+"Limoux": [
+"Languedoc",
+2.22,
+43.05
+],
+"Minervois": [
+"Languedoc",
+2.75,
+43.3
+],
+"Montpeyroux": [
+"Languedoc",
+3.5,
+43.7
+],
+"Muscat de Frontignan": [
+"Languedoc",
+3.75,
+43.45
+],
+"Muscat de Saint-Jean-de-Minervois": [
+"Languedoc",
+2.87,
+43.38
+],
+"Pays d'Oc": [
+"Languedoc",
+3.4,
+43.5
+],
+"Pic Saint-Loup": [
+"Languedoc",
+3.83,
+43.79
+],
+"Picpoul de Pinet": [
+"Languedoc",
+3.51,
+43.41
+],
+"Saint-Chinian": [
+"Languedoc",
+2.95,
+43.42
+],
+"Saint-Drézéry": [
+"Languedoc",
+3.98,
+43.73
+],
+"Terrasses du Larzac": [
+"Languedoc",
+3.5,
+43.73
+],
+"Anjou": [
+"Loire",
+-0.55,
+47.35
+],
+"Bonnezeaux": [
+"Loire",
+-0.5,
+47.24
+],
+"Bourgueil": [
+"Loire",
+0.17,
+47.28
+],
+"Cabernet d'Anjou": [
+"Loire",
+-0.5,
+47.3
+],
+"Cheverny": [
+"Loire",
+1.46,
+47.5
+],
+"Chinon": [
+"Loire",
+0.24,
+47.17
+],
+"Coteaux du Layon": [
+"Loire",
+-0.6,
+47.27
+],
+"Crémant de Loire": [
+"Loire",
+-0.2,
+47.25
+],
+"Côte Roannaise": [
+"Loire",
+3.95,
+46.03
+],
+"Jasnières": [
+"Loire",
+0.5,
+47.76
+],
+"Menetou-Salon": [
+"Loire",
+2.49,
+47.23
+],
+"Montlouis-sur-Loire": [
+"Loire",
+0.83,
+47.39
+],
+"Muscadet": [
+"Loire",
+-1.45,
+47.13
+],
+"Muscadet Sèvre et Maine": [
+"Loire",
+-1.35,
+47.12
+],
+"Muscadet Sèvre et Maine sur lie": [
+"Loire",
+-1.35,
+47.12
+],
+"Pouilly-Fumé": [
+"Loire",
+2.96,
+47.28
+],
+"Quarts de Chaume": [
+"Loire",
+-0.65,
+47.28
+],
+"Quincy": [
+"Loire",
+2.15,
+47.13
+],
+"Reuilly": [
+"Loire",
+2.05,
+47.08
+],
+"Saint-Nicolas-de-Bourgueil": [
+"Loire",
+0.13,
+47.29
+],
+"Saint-Pourçain": [
+"Loire",
+3.29,
+46.31
+],
+"Sancerre": [
+"Loire",
+2.84,
+47.33
+],
+"Saumur": [
+"Loire",
+-0.08,
+47.26
+],
+"Saumur-Champigny": [
+"Loire",
+-0.02,
+47.22
+],
+"Savennières": [
+"Loire",
+-0.66,
+47.38
+],
+"Touraine": [
+"Loire",
+0.95,
+47.3
+],
+"Val de Loire": [
+"Loire",
+-0.5,
+47.3
+],
+"Vouvray": [
+"Loire",
+0.8,
+47.41
+],
+"Bandol": [
+"Provence",
+5.75,
+43.17
+],
+"Bellet": [
+"Provence",
+7.21,
+43.75
+],
+"Cassis": [
+"Provence",
+5.54,
+43.21
+],
+"Coteaux d'Aix-en-Provence": [
+"Provence",
+5.35,
+43.57
+],
+"Coteaux Varois en Provence": [
+"Provence",
+6.02,
+43.38
+],
+"Côtes de Provence": [
+"Provence",
+6.35,
+43.4
+],
+"Les Baux-de-Provence": [
+"Provence",
+4.79,
+43.75
+],
+"Palette": [
+"Provence",
+5.49,
+43.52
+],
+"Beaumes-de-Venise": [
+"Rhône",
+5.03,
+44.12
+],
+"Muscat de Beaumes-de-Venise": [
+"Rhône",
+5.03,
+44.12
+],
+"Cairanne": [
+"Rhône",
+4.93,
+44.23
+],
+"Châteauneuf-du-Pape": [
+"Rhône",
+4.83,
+44.06
+],
+"Clairette de Die": [
+"Rhône",
+5.37,
+44.75
+],
+"Condrieu": [
+"Rhône",
+4.77,
+45.46
+],
+"Cornas": [
+"Rhône",
+4.85,
+44.97
+],
+"Costières de Nîmes": [
+"Rhône",
+4.4,
+43.75
+],
+"Côte-Rôtie": [
+"Rhône",
+4.81,
+45.49
+],
+"Côtes du Rhône": [
+"Rhône",
+4.9,
+44.25
+],
+"Côtes du Rhône Villages": [
+"Rhône",
+4.95,
+44.25
+],
+"Crozes-Hermitage": [
+"Rhône",
+4.88,
+45.08
+],
+"Gigondas": [
+"Rhône",
+5.0,
+44.16
+],
+"Grignan-les-Adhémar": [
+"Rhône",
+4.83,
+44.42
+],
+"Hermitage": [
+"Rhône",
+4.85,
+45.08
+],
+"Lirac": [
+"Rhône",
+4.69,
+44.04
+],
+"Luberon": [
+"Rhône",
+5.35,
+43.8
+],
+"Rasteau": [
+"Rhône",
+4.98,
+44.23
+],
+"Saint-Joseph": [
+"Rhône",
+4.81,
+45.15
+],
+"Saint-Péray": [
+"Rhône",
+4.84,
+44.95
+],
+"Tavel": [
+"Rhône",
+4.7,
+44.01
+],
+"Vacqueyras": [
+"Rhône",
+4.98,
+44.14
+],
+"Ventoux": [
+"Rhône",
+5.15,
+44.05
+],
+"Vinsobres": [
+"Rhône",
+5.06,
+44.33
+],
+"Banyuls": [
+"Roussillon",
+3.13,
+42.48
+],
+"Collioure": [
+"Roussillon",
+3.08,
+42.52
+],
+"Côtes du Roussillon": [
+"Roussillon",
+2.75,
+42.65
+],
+"Côtes du Roussillon Villages": [
+"Roussillon",
+2.7,
+42.75
+],
+"Maury": [
+"Roussillon",
+2.6,
+42.81
+],
+"Muscat de Rivesaltes": [
+"Roussillon",
+2.87,
+42.77
+],
+"Rivesaltes": [
+"Roussillon",
+2.87,
+42.77
+],
+"Apremont": [
+"Savoie",
+5.95,
+45.51
+],
+"Chignin": [
+"Savoie",
+6.01,
+45.52
+],
+"Roussette de Savoie": [
+"Savoie",
+5.85,
+45.7
+],
+"Vin de Savoie": [
+"Savoie",
+5.98,
+45.55
+],
+"Armagnac": [
+"Sud-Ouest",
+0.1,
+43.9
+],
+"Bergerac": [
+"Sud-Ouest",
+0.48,
+44.85
+],
+"Buzet": [
+"Sud-Ouest",
+0.3,
+44.25
+],
+"Cahors": [
+"Sud-Ouest",
+1.3,
+44.48
+],
+"Côtes de Gascogne": [
+"Sud-Ouest",
+0.2,
+43.85
+],
+"Duras": [
+"Sud-Ouest",
+0.18,
+44.68
+],
+"Fronton": [
+"Sud-Ouest",
+1.4,
+43.84
+],
+"Gaillac": [
+"Sud-Ouest",
+1.9,
+43.9
+],
+"Irouléguy": [
+"Sud-Ouest",
+-1.3,
+43.18
+],
+"Jurançon": [
+"Sud-Ouest",
+-0.4,
+43.27
+],
+"Madiran": [
+"Sud-Ouest",
+-0.06,
+43.55
+],
+"Marcillac": [
+"Sud-Ouest",
+2.46,
+44.47
+],
+"Monbazillac": [
+"Sud-Ouest",
+0.49,
+44.79
+],
+"Pacherenc du Vic-Bilh": [
+"Sud-Ouest",
+-0.06,
+43.55
+],
+"Pécharmant": [
+"Sud-Ouest",
+0.53,
+44.87
+],
+"Saint-Mont": [
+"Sud-Ouest",
+-0.15,
+43.65
+],
+"Asti": [
+"Italie",
+8.2,
+44.9
+],
+"Barbaresco": [
+"Italie",
+8.08,
+44.72
+],
+"Barbera d'Alba": [
+"Italie",
+8.03,
+44.7
+],
+"Barolo": [
+"Italie",
+7.94,
+44.61
+],
+"Chianti Classico": [
+"Italie",
+11.3,
+43.5
+],
+"Langhe": [
+"Italie",
+7.93,
+44.58
+],
+"Prosecco": [
+"Italie",
+12.2,
+45.9
+],
+"Valpolicella": [
+"Italie",
+10.9,
+45.52
+],
+"Cognac": [
+"Charentes",
+-0.33,
+45.69
+],
+"Pineau des Charentes": [
+"Charentes",
+-0.33,
+45.69
+]
+},
+"regions": {
+"Alsace": [
+7.35,
+48.2
+],
+"Beaujolais": [
+4.65,
+46.12
+],
+"Bordeaux": [
+-0.3,
+44.85
+],
+"Bourgogne": [
+4.8,
+47
+],
+"Bugey": [
+5.6,
+45.8
+],
+"Champagne": [
+4,
+49.05
+],
+"Charentes": [
+-0.33,
+45.69
+],
+"Corse": [
+9.083,
+42.271
+],
+"Jura": [
+5.65,
+46.8
+],
+"Languedoc": [
+3.4,
+43.5
+],
+"Loire": [
+-0.1,
+47.25
+],
+"Provence": [
+6.2,
+43.4
+],
+"Rhône": [
+4.85,
+44.5
+],
+"Roussillon": [
+2.75,
+42.65
+],
+"Savoie": [
+5.95,
+45.55
+],
+"Sud-Ouest": [
+0.6,
+44.1
+],
+"Italie": [
+8.5,
+44.9
+],
+"Autre": null
+}
+}

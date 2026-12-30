@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Ma cave</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#541027">
+<link rel="manifest" href="manifest.json"><link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="style.css"></head><body>
+<div class="page">
+<section class="haut">
+<header><div><h1>Ma cave</h1><p id="total">Chargement de la cave…</p></div>
+<div class="outils"><button id="b-ajout" class="plein">+ Ajouter</button><button id="b-journal">Journal</button><button id="b-reglages" aria-label="Réglages">⚙</button></div></header>
+<div id="carte" role="group" aria-label="Carte des vins"><svg id="fond" aria-hidden="true" preserveAspectRatio="none"><g class="autres"></g><g class="pays"></g></svg><svg id="traits" aria-hidden="true"></svg><div id="pins"></div><button id="retour" hidden>← Toute la carte</button></div>
+<p class="aide" id="aide">Touche une région pour zoomer.</p>
+</section>
+<main>
+<div class="barre">
+<input id="q" type="search" placeholder="Chercher un domaine, une appellation…" aria-label="Chercher un vin">
+<fieldset><legend>Trier par</legend><div class="seg" id="tri"></div></fieldset>
+<fieldset><legend>Type</legend><div class="puces" id="types"></div></fieldset>
+<fieldset><legend>Quand les boire</legend><div class="puces" id="urg"></div></fieldset>
+</div>
+<div class="bilan"><p id="nb" aria-live="polite"></p><button class="lien" id="raz" hidden>Tout afficher</button></div>
+<div id="liste"></div>
+<footer>Les périodes pour boire sont des estimations, à corriger dans chaque fiche si tu en sais plus.</footer>
+</main></div>
+<dialog id="dlg" aria-labelledby="titre"><div class="nav"><p id="rang"></p><button id="prec" aria-label="Vin précédent">←</button><button id="suiv" aria-label="Vin suivant">→</button><button id="ferme">Fermer</button></div><div id="corps"></div></dialog>
+<dialog id="panneau" aria-labelledby="p-titre"><div class="nav"><h3 id="p-titre"></h3><button id="p-ferme">Fermer</button></div><div id="p-corps"></div></dialog>
+<div id="toast" popover="manual" role="status"></div>
+<script src="appli.js" type="module"></script>
+</body></html>
