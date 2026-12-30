@@ -69,7 +69,7 @@ function rendre(carte){
 }
 function fiche(i){pos=(i+suite.length)%suite.length;const v=suite[pos]=tous.find(x=>x.id==suite[pos].id)||suite[pos],l=v.lieu
  $('rang').textContent=`${pos+1} sur ${suite.length}`;$('prec').hidden=$('suiv').hidden=suite.length<2
- $('corps').innerHTML=`${v.photos.length?`<div class="vues" tabindex="0" aria-label="Photos">${v.photos.map((p,n)=>`<img src="photos/${esc(p)}.jpg" alt="Photo ${n+1} de ${esc(v.nom)}">`).join('')}</div>`:''}<div class="fiche"><h3 id="titre">${esc(v.nom)}</h3><p>${esc(v.appellation)}</p>${v.photos.length>1?`<p class="lieu">${v.photos.length} photos, à faire glisser.</p>`:''}<div class="actions">${v.quantite?'<button class="bouton plein" data-pas="-1">J’en sors une</button>':''}<button class="bouton" data-pas="1">+ 1</button><button class="bouton" id="modifier">Modifier</button></div><dl><dt>À boire</dt><dd>${esc(v.boire)}</dd><dt>Quantité</dt><dd>${v.quantite?nbt(v.quantite):'Plus aucune bouteille'}</dd><dt>Millésime</dt><dd>${esc(v.note_millesime||v.millesime||'Non indiqué')}</dd><dt>Type</dt><dd>${esc(ty(v))}</dd><dt>Lieu</dt><dd>${esc(l.nom)}${l.nom!=l.region?', '+esc(l.region):''}</dd></dl>${v.detail?`<p>${esc(v.detail)}</p>`:''}${l.approx?`<p class="lieu">${esc(l.approx)}</p>`:''}${l.lon!=null&&v.quantite?'<button class="lien" id="situer">Situer sur la carte</button>':''}</div>`
+ $('corps').innerHTML=`${v.photos.length?`<div class="vues" tabindex="0" aria-label="Photos">${v.photos.map((p,n)=>`<img src="photos/${esc(p)}" alt="Photo ${n+1} de ${esc(v.nom)}">`).join('')}</div>`:''}<div class="fiche"><h3 id="titre">${esc(v.nom)}</h3><p>${esc(v.appellation)}</p>${v.photos.length>1?`<p class="lieu">${v.photos.length} photos, à faire glisser.</p>`:''}<div class="actions">${v.quantite?'<button class="bouton plein" data-pas="-1">J’en sors une</button>':''}<button class="bouton" data-pas="1">+ 1</button><button class="bouton" id="modifier">Modifier</button></div><dl><dt>À boire</dt><dd>${esc(v.boire)}</dd><dt>Quantité</dt><dd>${v.quantite?nbt(v.quantite):'Plus aucune bouteille'}</dd><dt>Millésime</dt><dd>${esc(v.note_millesime||v.millesime||'Non indiqué')}</dd><dt>Type</dt><dd>${esc(ty(v))}</dd><dt>Lieu</dt><dd>${esc(l.nom)}${l.nom!=l.region?', '+esc(l.region):''}</dd></dl>${v.detail?`<p>${esc(v.detail)}</p>`:''}${l.approx?`<p class="lieu">${esc(l.approx)}</p>`:''}${l.lon!=null&&v.quantite?'<button class="lien" id="situer">Situer sur la carte</button>':''}</div>`
  $('dlg').scrollTop=0;ouvre($('dlg'))}
 const bascule=(a,k)=>a.includes(k)?a.filter(x=>x!=k):[...a,k]
 const clic=(id,f)=>$(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){const k=b.dataset.k;f(b);if(k)$(id).querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})}})
@@ -87,7 +87,7 @@ $('dlg').addEventListener('keydown',ev=>{if(ev.key=='ArrowLeft')fiche(pos-1);if(
 
 // ---------- gestion de la cave ----------
 const VIDE='<div class="accueil"><p>Ta cave est vide pour le moment.</p><button class="bouton plein" id="ajout-vide">Ajouter un vin</button><button class="bouton" id="import-vide">Importer une cave</button></div>'
-function vignette(v){return v.photos[0]?`<img loading="lazy" src="mini/${esc(v.photos[0])}.jpg" alt="">`:''}
+function vignette(v){return v.photos[0]?`<img loading="lazy" src="mini/${esc(v.photos[0])}" alt="">`:''}
 async function api(chemin,methode='GET',corps){
  const o={method:methode,headers:{'X-Cave':'1'}}
  if(corps instanceof FormData)o.body=corps
@@ -178,7 +178,7 @@ function formulaire(v){
  </form>${liste('d-noms',tous.map(x=>x.nom))}${liste('d-app',[...Object.keys(ref.appellations),...tous.map(x=>x.appellation)])}`)
  const F=$('p-corps').querySelector('form'),champ=x=>F.elements[x]
  const montre=()=>{champ('region').value=lieu?.region||'';$('f-lieu').textContent=!lieu?'':lieu.lon==null?'Hors de la carte.':'Placé à : '+lieu.nom+'.'}
- const dessine=()=>{$('f-photos').innerHTML=photos.map((p,i)=>`<figure><img src="mini/${esc(p)}.jpg" alt="Photo ${i+1}">${i?`<button type="button" data-une="${i}">En premier</button>`:''}<button type="button" data-moins="${i}">Enlever</button></figure>`).join('')+nouvelles.map((n,i)=>`<figure><img src="${n.url}" alt="Nouvelle photo"><button type="button" data-non="${i}">Enlever</button></figure>`).join('')}
+ const dessine=()=>{$('f-photos').innerHTML=photos.map((p,i)=>`<figure><img src="mini/${esc(p)}" alt="Photo ${i+1}">${i?`<button type="button" data-une="${i}">En premier</button>`:''}<button type="button" data-moins="${i}">Enlever</button></figure>`).join('')+nouvelles.map((n,i)=>`<figure><img src="${n.url}" alt="Nouvelle photo"><button type="button" data-non="${i}">Enlever</button></figure>`).join('')}
  const choisit=k=>{type=k;for(const b of $('f-type').children)b.setAttribute('aria-pressed',b.dataset.k==k)}
  dessine();montre()
  $('f-type').onclick=ev=>{const b=ev.target.closest('button');if(b)choisit(b.dataset.k)}
@@ -219,13 +219,14 @@ function formulaire(v){
 function reglages(){const natif=window.CaveNative
  panneau('Réglages',`<div class="formulaire">
  <section class="reglage"><h4>Sauvegarder la cave</h4><p class="aidef">Un fichier avec tous les vins, le journal et les photos.</p><a class="bouton" href="api/export" download>Exporter</a></section>
- <section class="reglage"><h4>Importer une cave</h4><p class="aidef">${tous.length?'Attention : le fichier remplace toute la cave actuelle.':'Choisis le fichier cave.zip.'}</p><input type="file" id="r-fichier" accept=".zip,application/zip,application/octet-stream" aria-label="Fichier à importer"><button class="bouton" id="r-import" disabled>${tous.length?'Remplacer ma cave':'Importer'}</button></section>
+ <section class="reglage"><h4>Importer une cave</h4><p class="aidef">${tous.length?'Un export remplace toute la cave actuelle. Un fichier qui n’a que des photos change seulement les photos.':'Choisis le fichier cave.zip.'}</p><input type="file" id="r-fichier" accept=".zip,application/zip,application/octet-stream" aria-label="Fichier à importer"><button class="bouton" id="r-import" disabled>${'Importer'}</button></section>
  <section class="reglage"><h4>Mise à jour</h4><p class="aidef" id="r-maj">…</p><label class="coche"><input type="checkbox" id="r-auto">Installer les nouveautés la nuit</label><button class="bouton" id="r-verifie">Vérifier maintenant</button><button class="bouton plein" id="r-installe" hidden>Installer</button></section>
  <section class="reglage"><h4>Appli Android</h4>${natif?`<p class="aidef">Version ${esc(natif.appVersion())}, connectée à ${esc(natif.serverUrl())}</p><button class="bouton" id="r-adresse">Changer l’adresse du serveur</button><button class="bouton" id="r-apk">Chercher une nouvelle version</button>`:'<a class="bouton" href="https://github.com/matgiro/cave-manager/releases/download/apk/Cave.apk">Télécharger Cave.apk</a>'}</section></div>`)
  $('r-fichier').onchange=()=>$('r-import').disabled=!$('r-fichier').files.length
  $('r-import').onclick=ev=>essaie(async()=>{const b=ev.target,nom=b.textContent;b.disabled=true;b.textContent='Import en cours…'
   const d=new FormData;d.append('fichier',$('r-fichier').files[0])
-  try{const r=await api('import','POST',d);$('panneau').close();e={...defaut};$('q').value='';await charge();toast(r.vins+' vins importés')}
+  try{const r=await api('import','POST',d);$('panneau').close();e={...defaut};$('q').value='';await charge();toast(r.photos?r.photos+' photos remplacées':r.vins+' vins importés')
+   if(r.photos)setTimeout(()=>location.reload(),1500) // même adresse d'image : il faut recharger la page pour voir les nouvelles}
   finally{b.textContent=nom;b.disabled=false}})
  const maj=m=>{$('r-maj').textContent=!m.possible?'Disponible seulement sur le CasaOS.':m.refusee?'La dernière version n’a pas démarré : la précédente a été remise.':m.nouvelle?'Nouvelle version : '+m.titre:`Version ${m.version||'inconnue'}${m.verifie?', à jour':''}.`
   $('r-auto').checked=m.auto;$('r-auto').disabled=$('r-verifie').disabled=!m.possible;$('r-installe').hidden=!m.nouvelle}

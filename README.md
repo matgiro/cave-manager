@@ -1,7 +1,7 @@
 # Cave manager
 
 Inventaire de cave à vin auto-hébergé, prévu pour CasaOS : carte des vins, tri par année, urgence, type
-ou région, photos des bouteilles, ajouts et retraits en un geste, journal des bouteilles ouvertes.
+ou région, photos des bouteilles (fond transparent accepté), ajouts et retraits en un geste, journal des bouteilles ouvertes.
 
 **L'inventaire et les photos restent sur le serveur** (`/DATA/AppData/cave-manager/data`). Ce dépôt ne
 contient que le code.
