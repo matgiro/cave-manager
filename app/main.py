@@ -15,14 +15,14 @@ from zoneinfo import ZoneInfo
 
 from fastapi import Body, FastAPI, Request, UploadFile
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.background import BackgroundTask
 
 from . import regles
 from .maj import ErreurMaj, MiseAJour
-from .stockage import Erreur, Stockage
+from .stockage import NOM_PHOTO, Erreur, Stockage, fichier_photo
 
 logging.basicConfig(level="INFO", format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 log = logging.getLogger("cave")
@@ -103,8 +103,7 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
         rep = await suite(req)
         rep.headers["Content-Security-Policy"] = (
             "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-ancestors 'self'")
-        if not req.url.path.startswith(("/photos/", "/mini/")):
-            rep.headers["Cache-Control"] = "no-cache"
+        rep.headers["Cache-Control"] = "no-cache"
         return rep
 
     @api.exception_handler(Erreur)
@@ -192,7 +191,7 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
                 return Vin.model_validate(brut).model_dump()
             except ValidationError as exc:
                 raise Erreur(f"Vin illisible dans le fichier : {brut.get('nom', '?')}") from exc
-        return {"vins": stock.importe(fichier.file, valide)}
+        return stock.importe(fichier.file, valide)
 
     @api.get("/api/maj")
     def etat_maj():
@@ -213,19 +212,24 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
         maj.installe()
         return {"ok": True}
 
-    def image(dossier: str, nom: str):
-        chemin = donnees / dossier / nom
-        if "/" in nom or not nom.endswith(".jpg") or not chemin.is_file():
+    def image(req: Request, dossier: str, nom: str):
+        chemin = fichier_photo(donnees / dossier, nom) if NOM_PHOTO.fullmatch(nom) else None
+        if not chemin:
             raise Erreur("Photo introuvable.", 404)
-        return FileResponse(chemin, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
+        # Le navigateur garde l'image mais demande si elle a changé (photo remplacée sous le même nom)
+        s = chemin.stat()
+        entetes = {"Cache-Control": "no-cache", "ETag": f'"{s.st_mtime_ns:x}-{s.st_size:x}"'}
+        if req.headers.get("if-none-match") == entetes["ETag"]:
+            return Response(status_code=304, headers=entetes)
+        return FileResponse(chemin, media_type="image/webp" if chemin.suffix == ".webp" else "image/jpeg", headers=entetes)
 
     @api.get("/photos/{nom}")
-    def photo(nom: str):
-        return image("photos", nom)
+    def photo(req: Request, nom: str):
+        return image(req, "photos", nom)
 
     @api.get("/mini/{nom}")
-    def mini(nom: str):
-        return image("mini", nom)
+    def mini(req: Request, nom: str):
+        return image(req, "mini", nom)
 
     api.mount("/", StaticFiles(directory=STATIC, html=True))
     return api

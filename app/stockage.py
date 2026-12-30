@@ -30,6 +30,7 @@ CREATE TABLE IF NOT EXISTS mouvements (
 """
 CHAMPS = ("nom", "appellation", "type", "style", "millesime", "note_millesime", "quantite",
           "debut", "fin", "premier", "detail", "lieu", "photos")
+FORMATS = (".webp", ".jpg")  # .jpg : photos enregistrées par la première version
 NOM_PHOTO = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
 MAX_IMPORT = 2 * 1024**3  # taille décompressée
 
@@ -43,6 +44,10 @@ class Erreur(Exception):
 def slug(texte: str) -> str:
     t = unicodedata.normalize("NFD", texte.lower()).encode("ascii", "ignore").decode()
     return re.sub(r"[^a-z0-9]+", "-", t).strip("-")[:60].strip("-") or "vin"
+
+
+def fichier_photo(dossier: Path, nom: str) -> Path | None:
+    return next((f for f in (dossier / (nom + ext) for ext in FORMATS) if f.is_file()), None)
 
 
 class Stockage:
@@ -181,20 +186,23 @@ class Stockage:
 
     def _efface(self, noms) -> None:
         for n in noms:
-            (self.photos / f"{n}.jpg").unlink(missing_ok=True)
-            (self.mini / f"{n}.jpg").unlink(missing_ok=True)
+            for ext in FORMATS:
+                (self.photos / (n + ext)).unlink(missing_ok=True)
+                (self.mini / (n + ext)).unlink(missing_ok=True)
 
     @staticmethod
     def _ecrit_photo(contenu: bytes, photos: Path, mini: Path, nom: str) -> None:
-        """Redressée, réduite et sans métadonnées (la position GPS disparaît)."""
+        """Redressée, réduite et sans métadonnées (la position GPS disparaît). Un fond transparent est gardé."""
         try:
             with Image.open(io.BytesIO(contenu)) as brute:
-                img = ImageOps.exif_transpose(brute).convert("RGB")
+                img = ImageOps.exif_transpose(brute)
+                img = img.convert("RGBA" if img.has_transparency_data else "RGB")
         except Exception as exc:  # Pillow lève des erreurs très diverses sur une image abîmée
             raise Erreur("Cette photo n'est pas lisible.") from exc
         img.thumbnail((1600, 1600))
-        ImageOps.fit(img, (420, 560)).save(mini / f"{nom}.jpg", quality=80)
-        img.save(photos / f"{nom}.jpg", quality=85)
+        img.info.clear()
+        ImageOps.fit(img, (420, 560)).save(mini / f"{nom}.webp", quality=80)
+        img.save(photos / f"{nom}.webp", quality=85)
 
     def ajoute_photo(self, vid: str, contenu: bytes) -> dict:
         self.vin(vid)
@@ -240,23 +248,50 @@ class Stockage:
                                                    ensure_ascii=False, indent=1))
                 for v in vins:
                     for p in v["photos"]:
-                        if (self.photos / f"{p}.jpg").is_file():
-                            z.write(self.photos / f"{p}.jpg", f"photos/{p}.jpg")
+                        if f := fichier_photo(self.photos, p):
+                            z.write(f, f"photos/{f.name}")
 
-    def importe(self, fichier, valide) -> int:
-        """Remplace toute la cave par le contenu d'un export. Rien ne change si le fichier est mauvais."""
+    def _change_images(self, z, images: dict[str, str]) -> int:
+        """Remplace les images déjà dans la cave par celles du même nom, sans toucher à l'inventaire."""
+        with self.verrou:
+            connues = {p for v in self.vins() for p in v["photos"]} & set(images)
+            if not connues:
+                raise Erreur("Aucune de ces photos ne correspond à un vin de la cave.")
+            neuf, anciennes = self.dossier / "import", self.sauvegardes / "photos-remplacees"
+            shutil.rmtree(neuf, ignore_errors=True)
+            try:
+                for d in (neuf / "photos", neuf / "mini", anciennes):
+                    d.mkdir(parents=True, exist_ok=True)
+                for p in connues:
+                    self._ecrit_photo(z.read(images[p]), neuf / "photos", neuf / "mini", p)
+                for p in connues:
+                    if avant := fichier_photo(self.photos, p):
+                        shutil.copy2(avant, anciennes)
+                    self._efface([p])
+                    for d in ("photos", "mini"):
+                        (neuf / d / f"{p}.webp").rename(self.dossier / d / f"{p}.webp")
+            finally:
+                shutil.rmtree(neuf, ignore_errors=True)
+        return len(connues)
+
+    def importe(self, fichier, valide) -> dict:
+        """Remplace toute la cave par un export ou, si le fichier n'a que des photos, seulement ces photos.
+        Rien ne change si le fichier est mauvais."""
         try:
             z = zipfile.ZipFile(fichier)
             infos = {i.filename: i for i in z.infolist()}
             if sum(i.file_size for i in infos.values()) > MAX_IMPORT:
                 raise Erreur("Fichier trop gros.")
+            images = {Path(n).stem: n for n in infos if re.fullmatch(r"photos/[^/]+\.(webp|jpg)", n)}
+            if "cave.json" not in infos and images:
+                return {"photos": self._change_images(z, images)}
             donnees = json.loads(z.read("cave.json"))
             if donnees.get("format") != 1:
                 raise Erreur("Ce fichier vient d'une version plus récente de l'appli.")
             vins = {}
             for brut in donnees["vins"]:
                 vid = brut["id"]
-                photos = [p for p in brut.get("photos", []) if f"photos/{p}.jpg" in infos]
+                photos = [p for p in brut.get("photos", []) if p in images]
                 if not NOM_PHOTO.fullmatch(vid) or vid in vins or not all(NOM_PHOTO.fullmatch(p) for p in photos):
                     raise Erreur("Ce fichier n'est pas un export de la cave.")
                 vins[vid] = {**valide(brut), "photos": photos}
@@ -275,7 +310,7 @@ class Stockage:
                 (neuf / d).mkdir(parents=True)
             for v in vins.values():
                 for p in v["photos"]:
-                    self._ecrit_photo(z.read(f"photos/{p}.jpg"), neuf / "photos", neuf / "mini", p)
+                    self._ecrit_photo(z.read(images[p]), neuf / "photos", neuf / "mini", p)
             with self.verrou:
                 self.sauvegarde("avant-import")
                 with self._bd() as bd:
@@ -292,4 +327,4 @@ class Stockage:
                     (neuf / "mini").rename(self.mini)
         finally:
             shutil.rmtree(neuf, ignore_errors=True)
-        return len(vins)
+        return {"vins": len(vins)}

@@ -90,7 +90,7 @@ def test_modification_et_suppression(client):
     photo = v["photos"][0]
     client.delete(f"/api/vins/{vid}")
     assert client.get("/api/cave").json()["vins"] == [] and client.get("/api/historique").json() == []
-    assert client.get(f"/photos/{photo}.jpg").status_code == 404
+    assert client.get(f"/photos/{photo}").status_code == 404
 
 
 @pytest.mark.parametrize("faux", [{"nom": " "}, {"type": "bière"}, {"quantite": -1}, {"debut": 2030}, {"lieu": None}])
@@ -111,9 +111,9 @@ def test_photo_reduite_redressee_sans_gps(client, tmp_path):
     exif[0x010F] = "Marque"
     vid = client.post("/api/vins", json=VIN).json()["id"]
     nom = envoie(client, vid, jpeg(exif=exif)).json()["photos"][0]
-    img = Image.open(io.BytesIO(client.get(f"/photos/{nom}.jpg").content))
+    img = Image.open(io.BytesIO(client.get(f"/photos/{nom}").content))
     assert img.height == 1600 and img.width < img.height and not img.getexif()
-    assert Image.open(io.BytesIO(client.get(f"/mini/{nom}.jpg").content)).size == (420, 560)
+    assert Image.open(io.BytesIO(client.get(f"/mini/{nom}").content)).size == (420, 560)
 
 
 def test_photos_ordre_et_retrait(client):
@@ -122,7 +122,7 @@ def test_photos_ordre_et_retrait(client):
     a, b = envoie(client, vid, jpeg()).json()["photos"]
     assert client.put(f"/api/vins/{vid}/photos", json={"photos": [b, a]}).json()["photos"] == [b, a]
     client.put(f"/api/vins/{vid}/photos", json={"photos": [b]})
-    assert client.get(f"/photos/{a}.jpg").status_code == 404
+    assert client.get(f"/photos/{a}").status_code == 404
     assert client.put(f"/api/vins/{vid}/photos", json={"photos": ["../cave"]}).status_code == 400
     assert envoie(client, vid, b"pas une image").status_code == 400
 
@@ -140,7 +140,7 @@ def test_export_import(client, tmp_path):
         assert c2.get("/api/cave").json() == client.get("/api/cave").json()
         assert [m["note"] for m in c2.get("/api/historique").json()] == ["Noël", ""]
         photo = c2.get("/api/cave").json()["vins"][0]["photos"][0]
-        assert c2.get(f"/photos/{photo}.jpg").status_code == 200
+        assert c2.get(f"/photos/{photo}").status_code == 200
         assert (tmp_path / "autre/sauvegardes/cave-avant-import.db").is_file()
 
 
@@ -162,7 +162,35 @@ def test_import_refuse_sans_rien_perdre(client, mauvais):
     avant = client.get("/api/cave").json()
     assert client.post("/api/import", files={"fichier": ("x.zip", mauvais)}).status_code == 400
     assert client.get("/api/cave").json() == avant
-    assert client.get(f"/photos/{avant['vins'][0]['photos'][0]}.jpg").status_code == 200
+    assert client.get(f"/photos/{avant['vins'][0]['photos'][0]}").status_code == 200
+
+
+def test_photos_seules_gardent_l_inventaire(client):
+    vid = client.post("/api/vins", json=VIN).json()["id"]
+    nom = envoie(client, vid, jpeg()).json()["photos"][0]
+    etag = client.get(f"/photos/{nom}").headers["etag"]
+    assert client.get(f"/photos/{nom}", headers={"If-None-Match": etag}).status_code == 304
+    client.post(f"/api/vins/{vid}/mouvements", json={"delta": -1})
+    avant = client.get("/api/cave").json()
+    img, f = io.BytesIO(), io.BytesIO()
+    Image.new("RGBA", (900, 1200), (0, 0, 0, 0)).save(img, "WEBP")
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr(f"photos/{nom}.webp", img.getvalue())
+        z.writestr("photos/inconnue.webp", b"ignoree")
+    r = client.post("/api/import", files={"fichier": ("p.zip", f.getvalue())})
+    assert r.json() == {"photos": 1} and client.get("/api/cave").json() == avant
+    rep = client.get(f"/photos/{nom}", headers={"If-None-Match": etag})
+    assert rep.status_code == 200 and Image.open(io.BytesIO(rep.content)).getpixel((5, 5))[3] == 0
+
+
+def test_photos_jpg_de_la_premiere_version(client, tmp_path):
+    vid = client.post("/api/vins", json=VIN).json()["id"]
+    nom = envoie(client, vid, jpeg()).json()["photos"][0]
+    for d in ("photos", "mini"):
+        (tmp_path / "data" / d / f"{nom}.webp").unlink()
+        (tmp_path / "data" / d / f"{nom}.jpg").write_bytes(jpeg((300, 400)))
+    assert client.get(f"/photos/{nom}").headers["content-type"] == "image/jpeg"
+    assert f"photos/{nom}.jpg" in zipfile.ZipFile(io.BytesIO(client.get("/api/export").content)).namelist()
 
 
 # ---------- mise à jour ----------
