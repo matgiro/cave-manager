@@ -10,7 +10,7 @@ contient que le code.
 
 1. CasaOS → **App Store** → **+** → **Installer une appli personnalisée** → **Importer** → colle le contenu de
    [`deploy/docker-compose.casaos.yml`](deploy/docker-compose.casaos.yml) → **Installer**.
-2. Attends une à deux minutes au premier démarrage, puis ouvre `http://<IP du CasaOS>:8095`.
+2. Attends une à deux minutes au premier démarrage, puis ouvre `http://<IP du CasaOS>:8473`.
 3. **⚙ → Importer une cave** si tu as un fichier `cave.zip`, sinon **+ Ajouter**.
 
 ## Appli Android
@@ -29,7 +29,7 @@ l'une ne répond pas, l'appli essaie l'autre. Android 10 ou plus récent.
 ## À savoir
 
 - Il n'y a pas de mot de passe : toute personne sur le réseau de la maison ou sur le Tailscale peut modifier la
-  cave. Ne pas exposer le port 8095 sur Internet.
+  cave. Ne pas exposer le port 8473 sur Internet.
 - La clé de signature Android est dans le dépôt, pour que chaque version s'installe par-dessus la précédente.
   N'installer Cave.apk que depuis ce dépôt.
 - L'urgence vient des années « à boire » de chaque fiche. À partir de septembre, un vin à finir dans l'année

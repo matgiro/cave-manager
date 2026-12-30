@@ -22,7 +22,7 @@ jobs:
       - name: Démarrer dans Docker
         run: |
           mkdir -p /tmp/cave && cp -r . /tmp/cave/app
-          docker run -d --name cave -p 8095:8000 -e CAVE_RACINE=/cave -e CAVE_DATA=/cave/data -e TZ=Europe/Paris \
+          docker run -d --name cave -p 8473:8000 -e CAVE_RACINE=/cave -e CAVE_DATA=/cave/data -e TZ=Europe/Paris \
             -v /tmp/cave:/cave python:3.12-slim sh /cave/app/deploy/start.sh
-          for i in $(seq 60); do curl -sf http://localhost:8095/sante && exit 0; sleep 2; done
+          for i in $(seq 60); do curl -sf http://localhost:8473/sante && exit 0; sleep 2; done
           docker logs cave; exit 1

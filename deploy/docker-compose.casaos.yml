@@ -8,7 +8,7 @@ services:
     container_name: cave-manager
     restart: unless-stopped
     ports:
-      - "8095:8000"
+      - "8473:8000"
     environment:
       TZ: Europe/Paris
       CAVE_RACINE: /cave
@@ -26,7 +26,7 @@ x-casaos:
     - amd64
     - arm64
   main: cave
-  port_map: "8095"
+  port_map: "8473"
   scheme: http
   index: /
   icon: https://raw.githubusercontent.com/matgiro/cave-manager/main/app/static/icone-192.png

@@ -265,7 +265,7 @@ class MainActivity : Activity() {
             setPadding(0, pad / 2, 0, 0)
         }
         val local = field(localUrl().ifEmpty { DEFAULT_LOCAL }, DEFAULT_LOCAL)
-        val tail = field(tailscaleUrl(), "http://100.x.y.z:8095")
+        val tail = field(tailscaleUrl(), "http://100.x.y.z:8473")
 
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -301,6 +301,6 @@ class MainActivity : Activity() {
     companion object {
         private const val REQUEST_PHOTO = 1
         private const val REQUEST_FILE = 2
-        private const val DEFAULT_LOCAL = "http://192.168.1.27:8095"
+        private const val DEFAULT_LOCAL = "http://192.168.1.27:8473"
     }
 }

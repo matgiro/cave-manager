@@ -25,5 +25,5 @@ if [ ! -x "$R/venv/bin/uvicorn" ] || ! cmp -s requirements.txt "$R/venv/requirem
   cp requirements.txt "$R/venv/requirements.txt"
 fi
 
-echo "Cave prête sur le port 8095"
+echo "Cave prête sur le port 8473"
 exec "$R/venv/bin/uvicorn" app.main:cree --factory --host 0.0.0.0 --port 8000 --no-access-log
