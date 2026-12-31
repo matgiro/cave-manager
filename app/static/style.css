@@ -56,11 +56,12 @@ dialog::backdrop{background:#22040ed9}
 .nav p{margin:0 auto 0 4px;color:var(--soft)}
 .nav button{min-width:44px;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);padding:0 12px;font-weight:600}
 .vues{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;background:var(--vitrine)}
-.vues img{flex:0 0 100%;width:100%;height:min(64dvh,133vw);object-fit:contain;scroll-snap-align:center}
+.vues figure{flex:0 0 100%;margin:0;position:relative;scroll-snap-align:center}.vues figcaption{position:absolute;left:12px;right:12px;bottom:12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:flex-end}.vues figcaption span{background:#fffd;color:#3a0a1b;border-radius:12px;padding:8px 12px;font-size:14px}.vues figcaption .bouton{background:#fffd;color:#3a0a1b;border-color:#0002;min-height:44px}
+.vues img{display:block;width:100%;height:min(64dvh,133vw);object-fit:contain;scroll-snap-align:center}
 .fiche{padding:18px 16px 32px}.fiche h3{font-size:28px}
 .fiche dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:9px 16px;margin:16px 0}
 dt{color:var(--soft)}dd{margin:0;font-weight:600}.fiche p{margin:8px 0}
-.fiche .lieu{color:var(--soft);font-size:15px}
+.fiche h4{margin:18px 0 0;font-size:17px}.fiche .texte{white-space:pre-line;margin:4px 0 8px}.fiche .lieu{color:var(--soft);font-size:15px}
 @media(max-width:600px){.puces{flex-wrap:nowrap;overflow-x:auto;margin-inline:-16px;padding:3px 16px;scrollbar-width:none}.puces button{flex:none}}
 @media(min-width:760px){dialog{height:auto;max-height:94dvh;border-radius:18px}#corps{display:grid;grid-template-columns:1fr 1fr}.vues img{height:76dvh}.fiche{padding:24px}}
 @media(min-width:1000px){.page{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr)}.haut{position:sticky;top:0;height:100vh;display:flex;flex-direction:column}#carte{flex:1;height:auto}header{padding:28px 28px 8px}h1{font-size:46px}.aide{padding:12px 28px 20px}main{padding:28px 32px 60px}.grille{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}}

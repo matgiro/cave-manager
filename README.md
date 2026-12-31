@@ -3,6 +3,10 @@
 Inventaire de cave à vin auto-hébergé, prévu pour CasaOS : carte des vins, tri par année, urgence, type
 ou région, photos des bouteilles (fond transparent accepté), ajouts et retraits en un geste, journal des bouteilles ouvertes.
 
+Le fond des nouvelles photos est retiré sur le serveur, en arrière-plan. L'original est gardé et se remet d'un
+bouton. L'outil ([silueta, dérivé de U²-Net](https://github.com/xuebinqin/U-2-Net), 44 Mo) est téléchargé à la première
+photo ; chaque détourage utilise environ 600 Mo de mémoire pendant quelques secondes.
+
 **L'inventaire et les photos restent sur le serveur** (`/DATA/AppData/cave-manager/data`). Ce dépôt ne
 contient que le code.
 
@@ -47,6 +51,8 @@ CAVE_DATA=data .venv/bin/uvicorn app.main:cree --factory --reload
 | --- | --- |
 | `app/regles.py` | urgence et texte « à boire » |
 | `app/stockage.py` | SQLite, photos, export et import |
+| `app/conseils.py` | Description et plats proposés selon l'appellation, tant que la fiche n'a pas les siens |
+| `app/detourage.py` | retrait du fond des photos |
 | `app/maj.py`, `deploy/start.sh` | mise à jour et retour en arrière |
 | `app/static/` | page web, fond de carte, appellations |
 | `android/` | appli Android (WebView) |
