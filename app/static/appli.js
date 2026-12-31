@@ -69,8 +69,12 @@ function rendre(carte){
 }
 function fiche(i){pos=(i+suite.length)%suite.length;const v=suite[pos]=tous.find(x=>x.id==suite[pos].id)||suite[pos],l=v.lieu
  $('rang').textContent=`${pos+1} sur ${suite.length}`;$('prec').hidden=$('suiv').hidden=suite.length<2
- $('corps').innerHTML=`${v.photos.length?`<div class="vues" tabindex="0" aria-label="Photos">${v.photos.map((p,n)=>`<figure><img src="photos/${img(v,p)}" alt="Photo ${n+1} de ${esc(v.nom)}">${detourage(v,p)}</figure>`).join('')}</div>`:''}<div class="fiche"><h3 id="titre">${esc(v.nom)}</h3><p>${esc(v.appellation)}</p>${v.photos.length>1?`<p class="lieu">${v.photos.length} photos, à faire glisser.</p>`:''}<div class="actions">${v.quantite?'<button class="bouton plein" data-pas="-1">J’en sors une</button>':''}<button class="bouton" data-pas="1">+ 1</button><button class="bouton" id="modifier">Modifier</button></div><dl><dt>À boire</dt><dd>${esc(v.boire)}</dd><dt>Quantité</dt><dd>${v.quantite?nbt(v.quantite):'Plus aucune bouteille'}</dd><dt>Millésime</dt><dd>${esc(v.note_millesime||v.millesime||'Non indiqué')}</dd><dt>Type</dt><dd>${esc(ty(v))}</dd><dt>Lieu</dt><dd>${esc(l.nom)}${l.nom!=l.region?', '+esc(l.region):''}</dd></dl>${v.detail?`<p>${esc(v.detail)}</p>`:''}${l.approx?`<p class="lieu">${esc(l.approx)}</p>`:''}${l.lon!=null&&v.quantite?'<button class="lien" id="situer">Situer sur la carte</button>':''}</div>`
+ $('corps').innerHTML=`${v.photos.length?`<div class="vues" tabindex="0" aria-label="Photos">${v.photos.map((p,n)=>`<figure><img src="photos/${img(v,p)}" alt="Photo ${n+1} de ${esc(v.nom)}">${detourage(v,p)}</figure>`).join('')}</div>`:''}<div class="fiche"><h3 id="titre">${esc(v.nom)}</h3><p>${esc(v.appellation)}</p>${v.photos.length>1?`<p class="lieu">${v.photos.length} photos, à faire glisser.</p>`:''}<div class="actions">${v.quantite?'<button class="bouton plein" data-pas="-1">J’en sors une</button>':''}<button class="bouton" data-pas="1">+ 1</button><button class="bouton" id="modifier">Modifier</button></div><dl><dt>À boire</dt><dd>${esc(v.boire)}</dd><dt>Quantité</dt><dd>${v.quantite?nbt(v.quantite):'Plus aucune bouteille'}</dd><dt>Millésime</dt><dd>${esc(v.note_millesime||v.millesime||'Non indiqué')}</dd><dt>Type</dt><dd>${esc(ty(v))}</dd><dt>Lieu</dt><dd>${esc(l.nom)}${l.nom!=l.region?', '+esc(l.region):''}</dd></dl>${v.detail?`<p>${esc(v.detail)}</p>`:''}${textes(v)}${l.approx?`<p class="lieu">${esc(l.approx)}</p>`:''}${l.lon!=null&&v.quantite?'<button class="lien" id="situer">Situer sur la carte</button>':''}</div>`
  $('dlg').scrollTop=0;ouvre($('dlg'))}
+// Le texte écrit dans la fiche, sinon un texte général selon l'appellation
+function textes(v){const c=v.conseil||{},d=v.description||c.description,a=v.accords||c.accords
+ return (d?`<h4>Description</h4><p class="texte">${esc(d)}</p>`:'')+(a?`<h4>À table</h4><p class="texte">${esc(a)}</p>`:'')
+  +(d&&!v.description||a&&!v.accords?'<p class="lieu">Texte général pour ce genre de vin. Tu peux écrire le tien avec « Modifier ».</p>':'')}
 const bascule=(a,k)=>a.includes(k)?a.filter(x=>x!=k):[...a,k]
 const clic=(id,f)=>$(id).addEventListener('click',ev=>{const b=ev.target.closest('button');if(b){const k=b.dataset.k;f(b);if(k)$(id).querySelector(`[data-k="${k}"]`)?.focus({preventScroll:true})}})
 clic('tri',b=>{const k=b.dataset.k;if(e.tri==k)e.inv=!e.inv;else{e.tri=k;e.inv=false}rendre()})
@@ -190,6 +194,8 @@ function formulaire(v){
  <label class="coche"><input type="checkbox" name="premier"${o.premier?' checked':''}>À ouvrir en premier</label>
  <label>Région sur la carte<select name="region"><option value="">À choisir</option>${regions.map(r=>`<option>${r}</option>`).join('')}</select><small id="f-lieu"></small></label>
  <label>Style<input name="style" maxlength="60" placeholder="liquoreux, brut, magnum…" value="${esc(o.style)}"></label>
+ <label>Description<textarea name="description" rows="4" maxlength="2000" placeholder="${esc(o.conseil?.description||'Laisse vide pour un texte général selon l’appellation.')}">${esc(o.description||'')}</textarea></label>
+ <label>À table<textarea name="accords" rows="3" maxlength="2000" placeholder="${esc(o.conseil?.accords||'Laisse vide pour des plats proposés selon l’appellation.')}">${esc(o.accords||'')}</textarea></label>
  <label>Notes<textarea name="detail" rows="3" maxlength="2000">${esc(o.detail)}</textarea></label>
  <p class="erreur" id="f-erreur" role="alert" hidden></p>
  <button class="bouton plein" id="f-ok">${neuf?'Ajouter à la cave':'Enregistrer'}</button>${neuf?'':'<button type="button" class="bouton danger" id="f-sup">Supprimer cette fiche</button>'}
@@ -220,7 +226,7 @@ function formulaire(v){
   ok.disabled=true
   const corps={nom:champ('nom').value,appellation:champ('appellation').value,type,style:champ('style').value,millesime:n('millesime'),
    note_millesime:n('millesime')==(o.millesime||null)?o.note_millesime||'':'',quantite:+champ('quantite').value,debut:n('debut'),fin:n('fin'),
-   premier:champ('premier').checked,detail:champ('detail').value,lieu}
+   premier:champ('premier').checked,detail:champ('detail').value,description:champ('description').value,accords:champ('accords').value,lieu}
   try{
    cree=cree?await api('vins/'+cree.id,'PUT',corps):await api('vins','POST',corps)
    if(photos.join()!=cree.photos.join())cree=await api(`vins/${cree.id}/photos`,'PUT',{photos})
@@ -237,13 +243,13 @@ function formulaire(v){
 function reglages(){const natif=window.CaveNative
  panneau('Réglages',`<div class="formulaire">
  <section class="reglage"><h4>Sauvegarder la cave</h4><p class="aidef">Un fichier avec tous les vins, le journal et les photos.</p><a class="bouton" href="api/export" download>Exporter</a></section>
- <section class="reglage"><h4>Importer une cave</h4><p class="aidef">${tous.length?'Un export remplace toute la cave actuelle. Un fichier qui n’a que des photos change seulement les photos.':'Choisis le fichier cave.zip.'}</p><input type="file" id="r-fichier" accept=".zip,application/zip,application/octet-stream" aria-label="Fichier à importer"><button class="bouton" id="r-import" disabled>${'Importer'}</button></section>
+ <section class="reglage"><h4>Importer une cave</h4><p class="aidef">${tous.length?'Un export remplace toute la cave actuelle. Un fichier qui n’a que des photos ou des textes ne change rien d’autre.':'Choisis le fichier cave.zip.'}</p><input type="file" id="r-fichier" accept=".zip,application/zip,application/octet-stream" aria-label="Fichier à importer"><button class="bouton" id="r-import" disabled>${'Importer'}</button></section>
  <section class="reglage"><h4>Mise à jour</h4><p class="aidef" id="r-maj">…</p><label class="coche"><input type="checkbox" id="r-auto">Installer les nouveautés la nuit</label><button class="bouton" id="r-verifie">Vérifier maintenant</button><button class="bouton plein" id="r-installe" hidden>Installer</button></section>
  <section class="reglage"><h4>Appli Android</h4>${natif?`<p class="aidef">Version ${esc(natif.appVersion())}, connectée à ${esc(natif.serverUrl())}</p><button class="bouton" id="r-adresse">Changer l’adresse du serveur</button><button class="bouton" id="r-apk">Chercher une nouvelle version</button>`:'<a class="bouton" href="https://github.com/matgiro/cave-manager/releases/download/apk/Cave.apk">Télécharger Cave.apk</a>'}</section></div>`)
  $('r-fichier').onchange=()=>$('r-import').disabled=!$('r-fichier').files.length
  $('r-import').onclick=ev=>essaie(async()=>{const b=ev.target,nom=b.textContent;b.disabled=true;b.textContent='Import en cours…'
   const d=new FormData;d.append('fichier',$('r-fichier').files[0])
-  try{const r=await api('import','POST',d);$('panneau').close();e={...defaut};$('q').value='';await charge();toast(r.photos?r.photos+' photos remplacées':r.vins+' vins importés')
+  try{const r=await api('import','POST',d);$('panneau').close();e={...defaut};$('q').value='';await charge();toast('textes' in r?(r.textes?r.textes+' fiches complétées':'Ces fiches avaient déjà leurs textes'):r.photos?r.photos+' photos remplacées':r.vins+' vins importés')
   }
   finally{b.textContent=nom;b.disabled=false}})
  const maj=m=>{$('r-maj').textContent=!m.possible?'Disponible seulement sur le CasaOS.':m.refusee?'La dernière version n’a pas démarré : la précédente a été remise.':m.nouvelle?'Nouvelle version : '+m.titre:`Version ${m.version||'inconnue'}${m.verifie?', à jour':''}.`

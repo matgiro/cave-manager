@@ -51,6 +51,7 @@ CAVE_DATA=data .venv/bin/uvicorn app.main:cree --factory --reload
 | --- | --- |
 | `app/regles.py` | urgence et texte « à boire » |
 | `app/stockage.py` | SQLite, photos, export et import |
+| `app/conseils.py` | Description et plats proposés selon l'appellation, tant que la fiche n'a pas les siens |
 | `app/detourage.py` | retrait du fond des photos |
 | `app/maj.py`, `deploy/start.sh` | mise à jour et retour en arrière |
 | `app/static/` | page web, fond de carte, appellations |

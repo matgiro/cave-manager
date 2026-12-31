@@ -21,7 +21,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
 from starlette.background import BackgroundTask
 
-from . import detourage, regles
+from . import conseils, detourage, regles
 from .maj import ErreurMaj, MiseAJour
 from .stockage import NOM_PHOTO, Erreur, Stockage, fichier_photo
 
@@ -52,6 +52,8 @@ class Vin(BaseModel):
     fin: int | None = Field(None, ge=1900, le=2200)
     premier: bool = False
     detail: str = Field("", max_length=2000)
+    description: str = Field("", max_length=2000)
+    accords: str = Field("", max_length=2000)
     lieu: Lieu
 
     @model_validator(mode="after")
@@ -138,7 +140,7 @@ def cree(donnees: Path | None = None, racine: Path | None = None, maintenant=Non
     def public(v: dict, infos: dict | None = None) -> dict:
         jour = maintenant().date()
         infos = stock.infos_photos() if infos is None else infos
-        return {**v, "infos": {p: infos[p] for p in v["photos"] if p in infos}, "urgence": regles.urgence(v, jour), "boire": regles.texte(v, jour)}
+        return {**v, "infos": {p: infos[p] for p in v["photos"] if p in infos}, "conseil": conseils.conseil(v), "urgence": regles.urgence(v, jour), "boire": regles.texte(v, jour)}
 
     @api.get("/sante")
     def sante():

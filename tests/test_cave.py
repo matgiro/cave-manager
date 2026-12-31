@@ -2,6 +2,7 @@ import datetime as dt
 import io
 import json
 import shutil
+import sqlite3
 import subprocess
 import time
 import zipfile
@@ -13,7 +14,8 @@ import yaml
 from fastapi.testclient import TestClient
 from PIL import Image
 
-from app import regles
+from app import conseils, regles
+from app.conseils import conseil
 from app.detourage import Echec, contour
 from app.main import cree
 from app.maj import ErreurMaj, MiseAJour
@@ -191,7 +193,7 @@ def test_detourage_rate_garde_la_photo(client):
 
 def test_photo_enlevee_pendant_le_detourage(tmp_path):
     s = Stockage(tmp_path)
-    vid = s.ajoute({**dict.fromkeys(("appellation", "style", "note_millesime", "detail"), ""), "debut": None,
+    vid = s.ajoute({**dict.fromkeys(("appellation", "style", "note_millesime", "detail", "description", "accords"), ""), "debut": None,
                     "premier": False, **VIN})["id"]
     s.ajoute_photo(vid, jpeg())
 
@@ -378,3 +380,68 @@ def test_page_sans_erreur_de_syntaxe():
     code = (RACINE / "app/static/appli.js").read_text()
     r = subprocess.run(["node", "--input-type=module", "--check", "-"], input=code, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr
+
+
+# ---------- description et plats ----------
+
+@pytest.mark.parametrize("vin,mot", [
+    ({}, "gamay"),
+    ({"appellation": "Alsace", "type": "blanc", "nom": "Gewurztraminer Cuvée X", "lieu": {**LIEU, "region": "Alsace"}}, "litchi"),
+    ({"appellation": "Montagne-Saint-Émilion", "lieu": {**LIEU, "region": "Bordeaux"}}, "merlot"),
+    ({"appellation": "Coteaux du Layon Rochefort", "type": "blanc", "style": "liquoreux"}, "Chenin"),
+    ({"appellation": "Muscadet", "type": "blanc", "style": "moelleux"}, "doux"),
+    ({"appellation": "Champagne", "type": "champagne", "style": "rosé"}, "rosées"),
+    ({"appellation": "", "lieu": {**LIEU, "region": "Corse"}}, "corse"),
+    ({"appellation": "Vin inconnu", "lieu": {**LIEU, "region": "Autre"}}, "Précise"),
+])
+def test_conseil(vin, mot):
+    c = conseil({**VIN, **vin})
+    assert mot in c["description"] and c["accords"]
+
+
+def test_conseil_appellations_connues():
+    connues = json.loads((RACINE / "app/static/appellations.json").read_text())
+    noms, regions = set(connues["appellations"]), set(connues["regions"])
+    assert not {a for r in conseils.APPELLATIONS for a in r[1].split("|")} - noms
+    assert {r[1] for r in conseils.REGIONS} <= regions
+    assert conseil({**VIN, "type": "hors-vin"}) == {"description": "", "accords": ""}
+
+
+def test_textes_de_la_fiche(client):
+    v = client.post("/api/vins", json=VIN).json()
+    assert v["description"] == "" and "gamay" in v["conseil"]["description"]
+    v = client.put(f"/api/vins/{v['id']}", json={**VIN, "description": "Le mien", "accords": "Frites"}).json()
+    assert (v["description"], v["accords"]) == ("Le mien", "Frites")
+    export = client.get("/api/export").content
+    client.delete(f"/api/vins/{v['id']}")
+    client.post("/api/import", files={"fichier": ("c.zip", export)})
+    assert cave(client)[0]["accords"] == "Frites"
+
+
+def zip_textes(textes):
+    f = io.BytesIO()
+    with zipfile.ZipFile(f, "w") as z:
+        z.writestr("textes.json", json.dumps(textes))
+    return {"fichier": ("t.zip", f.getvalue())}
+
+
+def test_import_de_textes_seuls(client):
+    vid = client.post("/api/vins", json={**VIN, "accords": "Les miens"}).json()["id"]
+    avant = cave(client)[0]
+    textes = {vid: {"description": "Neuve", "accords": "Autres"}, "inconnu": {"description": "x"}}
+    assert client.post("/api/import", files=zip_textes(textes)).json() == {"textes": 1}
+    assert cave(client)[0] == {**avant, "description": "Neuve"}  # quantité et texte déjà écrit intacts
+    assert client.post("/api/import", files=zip_textes(textes)).json() == {"textes": 0}
+    for faux in ({"inconnu": {}}, [], {vid: "x"}):
+        assert client.post("/api/import", files=zip_textes(faux)).status_code == 400
+
+
+def test_cave_de_la_version_precedente(tmp_path):
+    base = tmp_path / "data" / "cave.db"
+    Stockage(base.parent).ajoute({**VIN, "style": "", "note_millesime": "", "debut": None, "premier": False, "detail": "",
+                                  "description": "", "accords": ""})
+    with sqlite3.connect(base) as bd:
+        for c in ("description", "accords"):
+            bd.execute(f"ALTER TABLE vins DROP COLUMN {c}")
+    v = Stockage(base.parent).vins()[0]
+    assert v["quantite"] == 3 and v["description"] == ""

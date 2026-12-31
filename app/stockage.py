@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS vins (
   style TEXT NOT NULL DEFAULT '', millesime INTEGER, note_millesime TEXT NOT NULL DEFAULT '',
   quantite INTEGER NOT NULL DEFAULT 0 CHECK (quantite >= 0), debut INTEGER, fin INTEGER,
   premier INTEGER NOT NULL DEFAULT 0, detail TEXT NOT NULL DEFAULT '', lieu TEXT NOT NULL,
-  photos TEXT NOT NULL DEFAULT '[]');
+  photos TEXT NOT NULL DEFAULT '[]', description TEXT NOT NULL DEFAULT '', accords TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS mouvements (
   id INTEGER PRIMARY KEY AUTOINCREMENT, vin TEXT NOT NULL REFERENCES vins(id) ON DELETE CASCADE,
   delta INTEGER NOT NULL, quand TEXT NOT NULL, note TEXT NOT NULL DEFAULT '');
@@ -36,7 +36,8 @@ CREATE TABLE IF NOT EXISTS mouvements (
 CREATE TABLE IF NOT EXISTS detourages (nom TEXT PRIMARY KEY, etat TEXT NOT NULL, erreur TEXT NOT NULL DEFAULT '');
 """
 CHAMPS = ("nom", "appellation", "type", "style", "millesime", "note_millesime", "quantite",
-          "debut", "fin", "premier", "detail", "lieu", "photos")
+          "debut", "fin", "premier", "detail", "lieu", "photos", "description", "accords")
+TEXTES = ("description", "accords")  # ajoutés après la première version
 FORMATS = (".webp", ".jpg")  # .jpg : photos enregistrées par la première version
 NOM_PHOTO = re.compile(r"[a-z0-9][a-z0-9_-]{0,99}")
 FORMAT = 2  # 2 : photos en .webp, que la première version (1) importerait sans les voir
@@ -72,6 +73,10 @@ class Stockage:
         self.verrou = threading.RLock()
         with self._bd() as bd:
             bd.executescript(SCHEMA)
+            presents = {r["name"] for r in bd.execute("PRAGMA table_info(vins)")}
+            for c in TEXTES:
+                if c not in presents:
+                    bd.execute(f"ALTER TABLE vins ADD COLUMN {c} TEXT NOT NULL DEFAULT ''")
         self._recense()
 
     def _bd(self):
@@ -377,8 +382,23 @@ class Stockage:
                 shutil.rmtree(neuf, ignore_errors=True)
         return len(connues)
 
+    def _complete_textes(self, textes: dict) -> int:
+        """Remplit descriptions et plats encore vides. Un texte déjà écrit dans l'appli est gardé."""
+        propres = {vid: {c: str(t.get(c, "")).strip()[:2000] for c in TEXTES} for vid, t in textes.items()}
+        with self._bd() as bd:
+            connus = [v for v in self.vins() if v["id"] in propres]
+            if not connus:
+                raise Erreur("Aucun de ces textes ne correspond à un vin de la cave.")
+            n = 0
+            for v in connus:
+                neufs = {c: t for c, t in propres[v["id"]].items() if t and not v[c]}
+                for c, t in neufs.items():
+                    bd.execute(f"UPDATE vins SET {c}=? WHERE id=?", (t, v["id"]))
+                n += bool(neufs)
+        return n
+
     def importe(self, fichier, valide) -> dict:
-        """Remplace toute la cave par un export ou, si le fichier n'a que des photos, seulement ces photos.
+        """Remplace toute la cave par un export ou, si le fichier n'a que des photos ou des textes, seulement ceux-ci.
         Rien ne change si le fichier est mauvais."""
         try:
             z = zipfile.ZipFile(fichier)
@@ -386,6 +406,8 @@ class Stockage:
             if sum(i.file_size for i in infos.values()) > MAX_IMPORT:
                 raise Erreur("Fichier trop gros.")
             images = {Path(n).stem: n for n in infos if re.fullmatch(r"photos/[^/]+\.(webp|jpg)", n)}
+            if "cave.json" not in infos and "textes.json" in infos:
+                return {"textes": self._complete_textes(json.loads(z.read("textes.json")))}
             if "cave.json" not in infos and images:
                 return {"photos": self._change_images(z, images)}
             avant = {Path(n).stem: n for n in infos if re.fullmatch(r"originaux/[^/]+\.(webp|jpg)", n)}
